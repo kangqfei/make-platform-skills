@@ -191,6 +191,60 @@ for (const line of vaultReplaces) {
   assert.match(line, /--version \d+/, `Vault replace must bind --version <n>: ${line}`);
 }
 
+// Negative assertions: commands that do NOT accept --expected-version-id or --dry-run must never show them in examples.
+for (const noVersionIDPrefix of [
+  'makecli agent create ',
+  'makecli agent channel feishu register ',
+  'makecli agent channel feishu sync ',
+  'makecli agent channel feishu credential ',
+  'makecli agent vault ',
+]) {
+  const matched = commandLines.filter((l) => l.startsWith(noVersionIDPrefix));
+  assert.ok(matched.length > 0, `Expected at least one example starting with ${JSON.stringify(noVersionIDPrefix)}`);
+  for (const line of matched) {
+    assert.ok(
+      !line.includes('--expected-version-id'),
+      `Command does not accept --expected-version-id: ${line}`,
+    );
+  }
+}
+
+for (const noDryRunPrefix of [
+  'makecli agent create ',
+  'makecli agent delete ',
+  'makecli agent skill delete ',
+  'makecli agent channel feishu register ',
+  'makecli agent channel feishu sync ',
+  'makecli agent channel feishu credential ',
+  'makecli agent vault ',
+]) {
+  const matched = commandLines.filter((l) => l.startsWith(noDryRunPrefix));
+  assert.ok(matched.length > 0, `Expected at least one example starting with ${JSON.stringify(noDryRunPrefix)}`);
+  for (const line of matched) {
+    assert.ok(
+      !line.includes('--dry-run'),
+      `Command does not accept --dry-run: ${line}`,
+    );
+  }
+}
+
+// Guard prose assertions: ensure scoped version-id & dry-run exception explanations cannot regress to overbroad claims.
+assert.doesNotMatch(
+  guide,
+  /Agent \/ Binding \/ Channel \/ `feishu config` 修改使用/,
+  'agent-management.md must not over-generalize --expected-version-id to all Channel commands',
+);
+assert.match(
+  guide,
+  /不接受 `--expected-version-id` 的渠道写命令及其实际护栏[\s\S]*agent channel feishu register[\s\S]*agent channel feishu sync[\s\S]*agent channel feishu credential/,
+  'agent-management.md must document actual guards for feishu register/sync/credential',
+);
+assert.match(
+  guide,
+  /不支持 `--dry-run`：`agent create`、`agent delete`、`agent skill delete`、`agent channel feishu register`、`agent channel feishu sync`、`agent channel feishu credential`（含首次手动绑定 `--app-id`）、`agent vault create\|replace\|delete`、`agent vault my-auth revoke`/,
+  'agent-management.md must enumerate all write/create commands that do not accept --dry-run',
+);
+
 for (const requiredExact of [
   '--capture-mode continuous',
   '--capture-mode trigger_only',
