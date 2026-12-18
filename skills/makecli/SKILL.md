@@ -156,7 +156,7 @@ makecli record update <id> [id...] --app <app> --entity <entity> --json data.jso
 makecli record delete <id> [id...] --app <app> --entity <entity>
 ```
 
-All create commands accept `--dry-run` — server validates without persisting.
+The resource create commands above (`app create`, `entity create`, `relation create`, `record create`) accept `--dry-run` — server validates without persisting. Note: `agent create` and `agent vault create` do not support `--dry-run`; see [Make Agent 管理指南](references/agent-management.md) for per-command dry-run and version-guard support.
 
 `app delete` waits for the final deletion result (default `--timeout 30m`). With `--appRole all`, it waits for Beta to succeed before deleting Prod. If waiting times out, the remote task may still be running; retry in the same context/profile. A retry joins a running deletion, and `all` skips Beta if its deletion already succeeded. See [app delete reference](references/cli-reference.md#app-delete) for failure and retry behavior.
 
