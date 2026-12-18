@@ -129,7 +129,7 @@ Key rules:
 
 ## Make Agent management
 
-管理 Make Agent（创建、模型选择、提示词更新、体检、YAML `diff`/`apply`）、应用 Skill 包、插件绑定、WebChat/飞书群聊接入（扫码一键创建、审批同步、群消息策略、可见范围与安全凭据更新）及 Agent 保险箱凭据（元数据管理与本机 `127.0.0.1` 一次性安全输入页），请先阅读 [Make Agent 管理指南](references/agent-management.md)。严禁将明文密钥、Token 或 Cookie 写入命令行参数、YAML 或对话；写操作优先 `--dry-run` 预检，遇 HTTP 409 版本冲突立即停止并重新读取。
+管理 Make Agent（创建、模型选择、提示词更新、体检、YAML `diff`/`apply`）、应用 Skill 包、插件绑定、WebChat/飞书群聊接入（扫码一键创建、审批同步、群消息策略、可见范围与安全凭据更新）及 Agent 保险箱凭据（元数据管理与本机 `127.0.0.1` 一次性安全输入页），请先阅读 [Make Agent 管理指南](references/agent-management.md)。严禁将明文密钥、Token 或 Cookie 写入命令行参数、YAML 或对话；支持 `--dry-run` 的写操作优先预检，遇 HTTP 409 版本冲突立即停止并重新读取。
 
 ## Workflow: Imperative Operations
 
@@ -156,7 +156,7 @@ makecli record update <id> [id...] --app <app> --entity <entity> --json data.jso
 makecli record delete <id> [id...] --app <app> --entity <entity>
 ```
 
-The resource create commands above (`app create`, `entity create`, `relation create`, `record create`) accept `--dry-run` — server validates without persisting. Note: `agent create` and `agent vault create` do not support `--dry-run`; see [Make Agent 管理指南](references/agent-management.md) for per-command dry-run and version-guard support.
+The resource create commands above (`app create`, `entity create`, `relation create`, `record create`) accept `--dry-run` — server validates without persisting. Note: `agent create`, `agent vault create|replace|delete`, `agent vault my-auth revoke`, `agent channel feishu register|sync|credential`, `agent delete`, and `agent skill delete` do not support `--dry-run`; see [Make Agent 管理指南](references/agent-management.md) for per-command dry-run and version-guard support.
 
 `app delete` waits for the final deletion result (default `--timeout 30m`). With `--appRole all`, it waits for Beta to succeed before deleting Prod. If waiting times out, the remote task may still be running; retry in the same context/profile. A retry joins a running deletion, and `all` skips Beta if its deletion already succeeded. See [app delete reference](references/cli-reference.md#app-delete) for failure and retry behavior.
 
