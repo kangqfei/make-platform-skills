@@ -500,6 +500,12 @@ makecli version list [--limit <n>] [--output table|json]
 - Channel: `makecli settings set channel beta` makes bare `update` track pre-releases (default `stable`)
 - `version list`: historical GitHub releases
 
+---
+
+## agent (Agent / Skill / Feishu / Vault)
+
+Agent 配置（`agent create|update|info|doctor|enable|disable|delete|export`）、模型/运行服务/插件目录、插件绑定（`agent binding`）、应用 Skill 包（`agent skill`）、渠道与飞书群聊（`agent channel` / `agent channel feishu register|sync|config|credential`）以及 Agent 保险箱（`agent vault list|get|create|replace|delete|my-auth`）的完整命令、安全边界与示例，见 [Make Agent 管理指南](agent-management.md)。
+
 ## 按需草稿与固定默认值的能力验证
 
 依据随包 [Data API 草稿合同](../../makedsl/references/DataAPIDesign.md#record-草稿保存约定) 与 [字段默认值合同](../../makedsl/references/FieldDesign.md#字段默认值--default-value)。先核查当前安装 CLI 的 help 与序列化能力，不凭平台 API 支持就假定 CLI 已有参数。原生 API 的 isDraft 是 Record Create/Update URL 参数，不写业务 data，不扩展到批量/附件/Workflow；确需直接 API 验证时沿用已授权认证和环境，不输出令牌。
