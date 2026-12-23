@@ -2,9 +2,13 @@
 
 按记录日期倒序排列。条目包含开发、验证和发布过程，记录日期不代表发布日期。当前使用方法见 [README](README.md) 和各 Skill 的 `SKILL.md`。
 
-## 2026-12-18
+## 2026-12-23
 
-- makecli Skill 0.7.16 同步 Make Agent 管理、飞书群聊接入（扫码一键创建、正式企业与桌面双会话提示、审批同步、群策略与可见范围、本机 `127.0.0.1` 凭据录入）及 Agent 保险箱凭据管理指南（`references/agent-management.md`），并在 `SKILL.md` 与 `cli-reference.md` 建立直达索引，避免 Coding Agent 多轮探测子命令。
+- makecli Skill 0.7.17 同步 Make Agent 管理、飞书群聊接入（扫码一键创建、正式企业与桌面双会话提示、审批同步、群策略与可见范围、本机 `127.0.0.1` 凭据录入）及 Agent 保险箱凭据管理指南（`references/agent-management.md`），并在 `SKILL.md` 与 `cli-reference.md` 建立直达索引，避免 Coding Agent 多轮探测子命令。
+
+## 2026-12-22
+
+- makecli Skill 0.7.16 增加事件与回调操作指引，区分订阅配置、接收端授权和凭据交付。
 
 ## 2026-12-16
 
