@@ -1,8 +1,8 @@
 ---
 name: make-app-service
-description: "Use when generating, refactoring, reviewing, or debugging Make App apps/service APIs and UI-Service contracts, including server-side aggregation for dashboards, charts and 统计/汇总. Covers route design, apps/docs/api.md, layered structure, Make adapters, direct Make response passthrough, schema fields/createFields and defaultValue, opt-in record drafts, CRUD, record-write-permission and records/bulk, list filter/sort/groupFilter parsing, record groups, Entity Preset, candidate/lookup/file proxies, runtime config, login-context forwarding, AbortSignal propagation, validation, logging, and tests. Always coordinate /api/make/app/principal/permission through make-app-permission. Use make-app-actions for action semantics, make-app-sort for sorting, make-app-filter for filtering, and make-app-group for grouping. Does not own UI layout, auth, permission policy, build/runtime, DSL, Make CLI deployment, or CanvasTable internals."
+description: "Use when generating, refactoring, reviewing, or debugging Make App apps/service APIs and UI-Service contracts, including 重复请求、切菜单慢、Schema 复用 and server-side aggregation for dashboards, charts and 统计/汇总. Covers route design, apps/docs/api.md, layered structure, Make adapters, direct Make response passthrough, schema fields/createFields and defaultValue, opt-in record drafts, CRUD, record-write-permission and records/bulk, list filter/sort/groupFilter parsing, record groups, Entity Preset, candidate/lookup/file proxies, runtime config, login-context forwarding, AbortSignal propagation, validation, logging, and tests. Always coordinate /api/make/app/principal/permission through make-app-permission. Use make-app-actions for action semantics, make-app-sort for sorting, make-app-filter for filtering, and make-app-group for grouping. Does not own UI layout, auth, permission policy, build/runtime, DSL, Make CLI deployment, or CanvasTable internals."
 metadata:
-  version: 0.2.37
+  version: 0.2.42
 ---
 
 # make-app-service
@@ -13,7 +13,9 @@ metadata:
 
 明确的业务报表、趋势、构成、排名或分析指标需求用 [make-app-analytics](../make-app-analytics/SKILL.md) 规划口径、固定可视化和建设规模；本 Skill 继续拥有统计链路、宿主 API 和 Make 适配器。宿主声明业务群体、日期、分母、目标及公式含义，通用编排和派生／分组序列计算复用分析包，不在每个 App 重写算法。普通初始化不因此新增分析接口／探查；PRD 已要求分析时按范围实施。现有列表 total 与临时查数沿用原流程。包发布、Skill 安装与宿主验收分别核验；列表联动的完整条件与参数能力按 [筛选交接](../make-app-analytics/references/list-filter-integration.md) 验证，不静默扩大统计范围。
 
-统计接入前读取 [聚合查询规划](references/aggregate-query-planning.md)：同范围兼容指标合并，重复来源复用，避免逐对象 N+1；区分必要授权复核和重复网络初始化，使用有界并发、分页及请求预算。测量真实下游调用，不能只通过增大并发／超时或缓存业务结果解决慢页。
+统计接入前读取 [聚合查询规划](references/aggregate-query-planning.md)：同范围兼容指标合并，重复来源复用，避免逐对象 N+1；区分必要授权复核和重复网络初始化，使用有界并发、分页及请求预算。按会话和独立请求测量真实下游调用，不能只通过增大并发／超时或缓存业务结果解决慢页。
+
+授权或身份变化时先按[拒读范围](../make-app-permission/references/scoped-route-feedback.md#识别拒读范围)停用失效内容，再判断能否复用。排查普通 Schema 重读时，沿预设、排序、筛选和分组追到[字段读取入口](references/make-data-adapter.md#schema-adapter)。[普通 Schema 复用边界](references/request-reuse.md#service-边界)不覆盖审批表单，START、TASK 和实例各用对应 Workflow 响应及授权。
 
 扩展分析模板按[公共合同](../make-app-analytics/references/release-017.md)注册，DateTime按[自然日范围合同](../make-app-analytics/references/datetime.md)接入；制品基线归分析Skill统一维护。本Skill负责业务来源、真实范围、目标唯一匹配及执行端口；排名先取完整候选，散点／热力不按点补查，多图和明细复用同份结果。
 
@@ -40,9 +42,9 @@ It does not own record-action behavior (`make-app-actions`), sorting behavior (`
 5. For a new Make POC Service, use the platform layered source tree by default: `app.ts`, `server.ts`, `config.ts`, `logger.ts`, `make-client/`, `services/`, `utils/`, with tests beside the route/adapter/helper they cover.
 6. Do not read local DSL/YAML as a published runtime data source. Runtime schema and data come from Make/backend APIs or the host Service adapter.
 7. Use shared adapters for Make Meta/Data/Preset calls, candidate APIs, lookup, files, and schema normalization. Build Make adapter URLs and `appKey` from normalized runtime config, not from route-local domains or UI input.
-8. Implement the default single-app permission proxy through `make-app-permission`, including `/api/make/app/principal/permission`; do not omit it from a generated or refactored Make App.
+8. Every generated or refactored Make App must implement the single-app permission proxy through `make-app-permission`, including `/api/make/app/principal/permission`. Verify [subject continuity](../make-app-permission/references/service-principal-permission.md#跨请求主体一致性) on ordinary reads and [in-flight list reuse and cancellation](references/request-reuse.md#列表在途复用与取消) during rapid navigation.
 9. Preserve permission-trimmed Schema collections independently: normalize `fields` and `createFields` separately; missing `createFields` means an empty create collection with no fallback to `fields`. Preserve unknown response properties, including `editableFields`, but leave their permission semantics to `make-app-permission`.
-10. If Schema is cached, isolate permission-trimmed results by tenant, principal/session, App, and access generation, and expose explicit invalidation for permission refresh.
+10. Follow [请求复用与验收](references/request-reuse.md#验收矩阵) for every UI–Service read path. Reuse the browser's current authorized Schema across menus. Keep Service reads request-local unless a trusted lifecycle permits sharing. Use [assert-read-step.mjs](scripts/assert-read-step.mjs) stage `enter` only when the browser fetches the full Schema directly. For fixed pages with a separate capabilities endpoint, follow [固定页面验收](../make-app-permission/references/fixed-service-verification.md#验收顺序). Verify counts and results at the production boundaries.
 11. For Make record actions, implement the documented `record-write-permission` route before edit UI and the `records/bulk` route for batch edit; use `make-app-actions` for target, permission, one-request semantics, and the established complete UI-Service response contract. Keep its success, HTTP200 partial-denial and select-all403 projections; other completed HTTP failures preserve status, Content-Type and body, including reason, permissionKey and administrator contacts, rather than a generic code/message wrapper.
 12. For cancellable or supersedable requests, propagate a request-scoped `AbortSignal` from the Service boundary into every downstream adapter; read `references/service-api-contracts.md` before implementation.
 13. For Make AI 助手 or Agent chat, follow the [Agent package contract](../make-ai-assistant/references/package-integration.md) and lock the same SDK release in UI and Service. Service owns the Agent Public API v1 proxy routes, validation, runtime config, safe errors, logging, cancellation and tests.
@@ -61,7 +63,8 @@ It does not own record-action behavior (`make-app-actions`), sorting behavior (`
 | Optional persisted business drafts, save-state injection, formal-data eligibility and consumer coverage | `references/business-record-drafts.md` |
 | Dashboards, charts, counts, sums, averages, grouped statistics / 聚合统计 | [Aggregate statistics](references/make-data-adapter.md#aggregate-statistics) |
 | Opt-in draft TASK management fields, Lookup eligibility and final numeric JSON host verification | `references/draft-host-verification.md`、`scripts/verify-draft-host-boundaries.mjs` |
-| 多来源统计、重复接口、慢页、聚合合并、请求预算与大数据验收 | [聚合查询规划](references/aggregate-query-planning.md)；授权元数据复用另见 [复用与失效](references/service-api-contracts.md#分析元数据的复用与失效) |
+| 普通业务、重复接口、菜单切换、请求时机、失效及计数 | [请求复用与验收](references/request-reuse.md) |
+| 多来源统计、聚合合并、请求预算与大数据验收 | [聚合查询规划](references/aggregate-query-planning.md)；授权元数据复用另见 [复用与失效](references/service-api-contracts.md#分析元数据的复用与失效) |
 | Test requirements, contract checks, safety review | `references/testing-and-safety.md` |
 | Single-app permission proxy, Make IAM principal permission, app-scope permission payloads | Use `make-app-permission` |
 | Auth proxy, cookies, unified login, 401/403 behavior | Use `make-app-auth` |

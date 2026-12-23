@@ -16,12 +16,21 @@ Use this reference before implementation and before reporting permission work co
 
 接入项目测试／CI／发布门禁时，按 [Host gate integration](#host-gate-integration) 将工具纳入项目或使用版本化依赖，不能把本机安装路径写入可移植门禁。
 
+## 新项目首次验收
+
+1. 固定本次 Skill 来源、SDK 实际锁版和审计脚本版本。复用旧模板也要按当前[认证启动](../../make-app-auth/references/sdk-integration.md#startup-shape)和权限合同验证。未登录、启动拒绝或身份无效时，不请求 IAM、Schema 或业务资源。
+2. 从真实 SDK → 共享请求层 → 权限加载器 → 普通 Schema 或固定页面能力 → 首次业务读取逐层核实。下方响应套件在 SDK 请求边界注入，不要直接替换负责编码、错误分类和解包的共享请求层。另按[认证测试](../../make-app-auth/references/request-adapter.md#tests)在真实共享封装下方注入网络故障，保留生产 Trace 和 SDK 配置。验证启动拒绝后手动恢复、登录成功原地重载、复查换人及迟到拒绝。
+3. 先用最小授权账号或受控响应验证桌面和手机导航、直接地址、字段与列表的授权和撤权。按[请求计数](../../make-app-service/references/request-reuse.md#验收矩阵)验证菜单往返和失败恢复。分开记录原始静态审计、运行结果和未验证项，模拟响应不代表真实租户验收。
+
+明确限定的只读项目仍可能命中通用的写入检查。核实 UI 和 Service 均无对应写入口，用负向测试验证无法写入。禁止为消除诊断补造写操作或授权，保留原始失败和退出码，单独记录适用范围及证据。
+
 ## Service and Schema tests
 
 - Principal permission route, App scope, IAM `/api/make/iam/**`, target header, login forwarding, tenant resolution, errors, and runtime-mode scopes.
 - If tenant resolution already consumes current-context, run the auth Skill's `current-context-conformance-suite.mjs` against a thin adapter to the production Service handler; otherwise keep the established trusted-tenant path without adding an auth request.
 - Test frontend startup auth → actual IAM → Schema by response type, not HTTP 200 alone. Invalid IAM stops Schema; legacy Mock `app_admin` claims with empty IAM rows cannot grant object access.
 - Use a bare successful current-context fixture and a complete IAM `{code:200,data:{principal,scope,permissions}}` fixture. Keep Service passthrough assertions byte-for-byte; at the actual UI request adapter prove code validation and one-time unwrap, valid empty grants, malformed success failure, and retained 401/known403/503 errors with administrator contacts. A DTO-only helper test does not cover this boundary.
+- 在真实授权入口注入另一租户、同租户另一应用的整份 IAM，授权行也改成对应范围。已知错配时 Schema 请求为 0。若应用绑定只能在普通 Schema 返回后完成，错配时不发布候选。两种路径都要求业务请求为 0。保持旧请求在途切换身份，首帧、迟到成功和迟到失败均不得出现旧内容。
 - Principal permission route preserves every completed IAM response's HTTP status, Content-Type, and body unchanged, including 2xx success plus 4xx/5xx errors; only a no-response transport failure may use a documented Service-generated error.
 - Preserve and normalize `fields` and `createFields` independently across Service, shared types, and UI adapters.
 - Missing/null/invalid `createFields` becomes empty and never falls back to `fields`.
@@ -69,7 +78,8 @@ Required field cases:
 
 - An entity with `meta.entity.read` and readable `meta.field.read` fields but without `data.record.read` remains in authorized navigation, but its whole record-reading business content is replaced with resource feedback. Assert that the business title, search/toolbar, statistics, table headers, forms and dialogs are absent, with no records/detail/pagination request. Cover a card/non-table layout as well.
 - A missing `meta.entity.read` hides the navigation item and blocks the dynamic object route even if `data.record.read` or `meta.field.read` is present.
-- A runtime classified read 403 or a `data.record.read` revoke removes the entire current business subtree and cached records/counts/selections. Keep authorized navigation and the global identity header, ignore late responses and verify that page unmount does not reset denial or restart requests. Disabling only the records query or emptying only table rows is insufficient. Unknown 403/401/service errors do not become permission denial.
+- A classified object-wide read 403 or an object-level `data.record.read` revoke removes the entire affected record-reading subtree and cached records/counts/selections. Keep authorized navigation and the global identity header, ignore late responses and verify that page unmount does not reset denial or restart requests. Disabling only the records query or emptying only table rows is insufficient. Unknown 403/401/service errors do not become permission denial.
+- 按[拒读范围](scoped-route-feedback.md#识别拒读范围)分别验证普通 Schema 缺对象、仅对象读权撤销、单条 404 和写入拒绝。单条拒读还要覆盖在途分页、跨页全选与批量提交，确认首次渲染即移除被拒目标，其他合法记录和另一对象的同号记录不受影响。切菜单或刷新列表不能清除拒绝。
 - A create-only invisible field renders and submits in create mode only.
 - A field outside `createFields`, or a non-create-eligible field in the data creation decision, is absent from create.
 - Create operation with zero fields keeps the entry, shows “暂无可新建字段”, and prevents unsupported empty submission.
@@ -85,16 +95,26 @@ Required field cases:
 
 ## Refresh tests
 
-- Refresh order is permission, Schema invalidation/reload, surface recomputation, then data if read remains allowed.
-- New permission is not published before its Schema succeeds; refresh failure does not restore the old authorization generation.
-- New create/read fields appear after page refresh without browser reload.
-- Revoked create/update closes the affected operation surfaces. Revoked record read replaces the current record-reading business content and its descendants, not authorized navigation or independently authorized create-only routes; an entity-metadata revoke also removes its navigation entry. Operation-only refusal preserves allowed draft inputs and recovery never replays a mutation.
-- Old permission/Schema/record/candidate/form responses cannot overwrite the current generation.
-- Submits are blocked while the access generation changes.
+PC 和手机均按[请求次数矩阵](../../make-app-service/references/request-reuse.md#验收矩阵)测并发挂载、菜单往返、浏览器重载、换主体和拒绝后显式恢复。区分错误业务码、畸形响应、拒绝和成功空授权。覆盖仅可创建、零可填字段、可见不可编辑及批量独立权限。启用过滤另做[全量对照](service-principal-permission.md#权限点精简)。
+
+- 普通业务刷新按当前条件取新值，旧响应不得回填。浏览器 App 权限和普通 Schema 各新增 0 次，Service 仍须按原合同复核。普通刷新按钮不得触发访问恢复。
+- [恢复访问](ui-permission-runtime.md#refresh-generation)先停用旧授权、使旧 Schema 失效。暂停权限请求时不得发 Schema 请求，暂停 Schema 时不得发布新权限。两次响应均核实身份和代次，成功才原子发布。等待或失败时受保护读写均为零。旧请求的迟到响应和清理不得影响新一轮。
+- 不预先通知换人。保持租户、应用、授权行和记录 ID 相同，只换主体并用不同值标记结果。按[跨请求主体一致性](service-principal-permission.md#跨请求主体一致性)分别在身份与首次 IAM 之间、重新检查时、普通业务刷新和首次切到未缓存对象时切换。已知错配后依赖请求为 0，返回旧菜单也不能命中旧缓存。检查首帧、页头、列表与详情，禁止跨主体写入缓存。另测同主体恢复、失败后重试及旧响应晚到。正常切菜单不得增加身份复查。
+- 宿主只验证适用的主体绑定合同。用标准登录成功但缺少绑定依据作对照，首次授权和普通读取都须阻断并清理，重登和额外身份请求为零。已确认换人时清理旧会话并交回认证入口。记录业务复核、失效信号与 UI 清理的时点。
+- 成功后重算资格，新增创建和读取字段可用。撤销新建或编辑须关闭对应入口，撤销读权须替换读取内容及子组件，保留已授权导航和独立创建。撤销对象元数据权限时还须移除对应导航。仅操作被拒时保留允许的草稿输入，不重放写入。
+- 保留对象读权，仅撤搜索字段，按[字段拒读](scoped-route-feedback.md#字段拒读)做范围对照。原查询判断返回 `false`、`'false'` 或 Promise 时自动读取均为零。范围不明时，只有当前对象和代次可手动复核。
+
+`access_reload_requires_review` 将普通刷新误调访问恢复、路由依赖、无依赖或重复加载的 Effect、随导航重建的 Provider 列为 `REVIEW_REQUIRED`。静态检查可能漏掉别名、祖先重挂载或库内重取，也可能命中互斥分支。即使静态通过也须核对宿主调用记录。
 
 ## Audit
 
-Run:
+固定业务页面缺少可识别的跨层证据时，先按 [固定页面验收](fixed-service-verification.md) 核对范围、实际入口、拒绝与显式恢复，再决定是否传入 `--fixed-service-adapter`。动态实体页面、未覆盖的调用和未证明的权限过滤不得借用固定页面结果。实际会执行的模块须经过审查，不能通过 JSON 配置指定。
+
+按[验收结论](#completion-rule)核对原始输出与退出码。`--strict-warnings` 将未解决的警告计入 `strict_warnings` 失败，原诊断保留。
+
+权限点精简按[固定过滤验收](principal-filter-verification.md)核对最终出站请求。浏览器传入范围、权限点或过滤条件报 `untrusted_permission_filter`，来源或过滤未核实报 `permission_filter_requires_review`。只对单一固定表达式使用 `--filter-adapter` 验证[全量对照](service-principal-permission.md#权限点精简)，对照失败阻断。独立业务查询的过滤不属于 IAM。跨文件别名和动态传输还须核对真实请求。
+
+本地执行
 
 ```bash
 node "<skill-dir>/scripts/audit-make-app-permission.mjs" "<project-root>"
@@ -115,15 +135,21 @@ For a nonstandard layout, pass `--config <json-file>` (relative paths resolve fr
 }
 ```
 
-Only override roots that differ from defaults; `sharedRoots` adds production shared modules to the UI scan. For an `apps/ui` host whose permission model lives in `apps/packages/types/src`, configure that shared root instead. Directory and symbol names are host choices, not permission requirements. Symbol keys may be PermissionProvider, refreshPermissions, canUseEntityOperation, canCreateEntityField, canReadEntityField and canUpdateEntityField; values are actual identifiers. Mapping only enables code recognition, never grants access or skips a check. Unknown keys/options and nonexistent directories fail with usage errors. Tests, stories, fixtures and build output are excluded even under configured roots.
+沿 UI 和 Service 的生产导入核对实际源码目录。只配置与默认值不同的项。默认共享目录为 `apps/packages/permission-runtime/src` 和 `packages/permission-runtime/src` 中存在的目录。`sharedRoots` **替换**该列表，须列全在用的共享权限目录，不能漏掉仍在使用的默认目录。共享代码并入 UI 扫描，不能替代 Service 检查。
+
+Directory and symbol names are host choices, not permission requirements. Symbol keys may be PermissionProvider, refreshPermissions, canUseEntityOperation, canCreateEntityField, canReadEntityField and canUpdateEntityField; values are actual identifiers. Mapping only enables code recognition, never grants access or skips a check. Unknown keys/options and nonexistent directories fail with usage errors. Tests, stories, fixtures and build output are excluded even under configured roots.
 
 `createCalls` identifies actual UI write boundaries, not trusted payload builders. Each entry has a call `name` (identifier or dotted member), zero-based payload `argument`, and optional DTO `property` such as `data`. Defaults are `createRecord` argument 0 and `createMakeEntityRecord` argument 0/property `data`; a configured name replaces that default signature, other names add boundaries. For `createRecordForApproval(entityKey, payload, relations, key)`, configure `{ "name": "createRecordForApproval", "argument": 1 }`. Unknown options, duplicate names, invalid indices and configured names with no actual call fail; no check can be skipped by configuration. A project with no recognized create call cannot pass by merely defining a builder elsewhere.
+
+优先配置真正的业务创建入口。只在已核实共享传输签名时，新增自定义 `createCalls` 项才可指定 `methodArgument`。例如 `sendRequest(path, method, body, signal)` 使用 `{"name":"sendRequest","argument":2,"methodArgument":1}`。两个下标从零开始且不同，不允许为默认创建函数配置方法下标。仅明确的 GET/HEAD 字面量且载荷缺省或可识别为 `undefined` 才排除。带载荷、动态方法、展开参数及未知写入继续检查。不得按路径猜测读写，必须用实际请求验证配置，证明夹带未授权字段会失败。只剩读请求仍缺少创建证据。
 
 `create calls` 列出识别数 `checked`、局部过滤证据数 `filtered`、来源未证明数 `unproven` 和待复核数 `review`。`checked=0` 报 `create_call_not_recognized`，先核对目录和创建接口配置；`create_payload_unverified_call` 列出已识别调用的文件、行号和载荷参数。跨回调 `prepare → create` 仍不追踪，无法证明时保留 FAIL（退出码 1）；不能直接断言业务授权缺失，也不能据此通过验收，需结合下述生产调用链测试复核。
 
 The audit additionally recognizes generation-based context refresh (permission → fresh Schema → atomic context publication), navigation filtered from that context's Schema, whole-content permission guards and row-clearing enabled hooks consumed by the table. The refreshing effect's dependency array may contain other members alongside its generation key, in any order; an unrelated effect cannot supply that dependency. It checks necessary boolean conditions, including parentheses and guarded alternatives: `true || readable`, inverted permissions and OR between independent required permissions cannot establish a gate. The hook's actual enabled argument must consume the gate; mentioning it in another argument does not count. A nullable context wrapper is recognized only with the corresponding context's guarded generation provider; production tests still verify actual mounting and identity changes.
 
-导航检查识别直接 visible/enabled 条件或当前项的 `meta.entity.read` 过滤集合，以及同文件/相对命名导入的一层函数组件集合参数透传。函数组件中的导航必须进入返回 JSX 或其中使用的局部 JSX/条件 JSX 变量；未使用的安全菜单不能为返回的原始菜单作证，同一识别到的函数视图内也不能用一个安全菜单掩盖另一个未过滤菜单。`permissionCheck || true`、取反和未消费的过滤结果不能作为证据。识别仅支持上述局部结构，不追踪集合别名链，也不证明整个应用的导航都正确。未获得有效证据时保留失败；这不是项目结构要求，不应为了通过扫描重构合法组件或放宽业务权限。
+按[逐表回归](#从授权判断验证到最终输入)核对实际呈现。导航支持直接 visible/enabled、当前项过滤和一层函数组件透传（同文件或相对命名导入）。未使用的 JSX、被改写的集合和其他安全菜单均不能作证。共享列表沿页面、委托 Hook 和列表 Hook 的相对命名导入验证。整体卸载时核对实际挂载的 Provider、路由表、同对象守卫和子树清理。保留独立新建资格，不为通过扫描增减授权门槛。
+
+- `delete_surface_unverified` 表示未识别到删除能力。核对 UI、批量入口及 Service 路由，用负例确认没有转发删除请求。发现删除实现仍须证明 `data.record.delete` 和提交授权。没有对应能力不得新增按钮、授权或伪造入口。缺证继续失败，不能自动豁免。
 
 Create checking follows the configured argument through local immutable aliases, DTO properties and simple expression helpers to a consumed allowlist filter. It also recognizes a local field-driven reducer when its actual field argument is filtered and its accumulator only receives that field's key. Unused builders, same-name values in another function/file, mutated aliases, raw spreads and an always-true filter predicate do not establish a safe write. Checks include writes through local child aliases or shallow copies' shared children, and Set mutations before filtering, including optional/computed `add` calls; changing a copy's independent own property or a Set after the payload was materialized does not by itself invalidate the original payload. A prepared `{data: values}` DTO is not itself a mutation; the consuming boundary determines the result. This is a bounded static check, not a full JavaScript interpreter: unsupported builders require inspecting the actual production call chain and extending recognition with positive **and negative** fixtures, not renaming application code or planting keywords.
 
@@ -131,7 +157,7 @@ For a conditional payload such as `approvalConfig ? sessionData : ordinaryFilter
 
 An imported transform that receives a filtered field list (for example attachment preupload) is also unproven locally. Merging its result with filtered data requires review of the actual transform and its outgoing keys; an unused allowlist or merging raw form values still fails. Exercise unauthorized attachment values as well as allowed values, assert zero uploads for excluded fields, and ensure a transform that enumerates all input keys makes the production-backed test fail.
 
-Keep the config in the host's existing tooling and CI command. If copying the audit to a host, copy its sibling `scoped-route-feedback-audit.mjs`, `permission-runtime-signals.mjs`, `permission-navigation-signals.mjs`, `permission-source-expressions.mjs` and `create-payload-signals.mjs` too. Re-run static audit plus production permission/response conformance and page tests after updating; old copied scripts do not automatically update from this skill.
+本地审计与[项目默认门禁](#host-gate-integration)使用同一配置和适用的适配器。核对输出中的 `sources` 和真实调用链，保留补扫前后的诊断及退出码。扫描到权限键不能证明该权限已在页面生效。项目内的工具副本不会自动更新，更新后重跑审计、权限与响应合同及页面测试。
 
 The audit should fail on outbound IAM request filters containing `make.platform.*`, including a platform-key array assigned to a local variable and then passed directly as `body`/`payload`/`request.permissionKeys`; missing `meta.entity.read` dynamic-route or navigation gates; field-column lists computed from `data.record.read` instead of `meta.field.read` through direct props or derived variables; missing empty/cleared rows after a record-read revoke; missing create permission helpers; business create/edit helpers using metadata write keys or unregistered permission keys; missing/overwritten `createFields`; `createFields ?? fields`; `editableFields` used for creation; create fields built from visible/editable sets; unfiltered create payloads; operation entries tied to field count; permission-only refresh without Schema refresh/invalidation; and obvious field-access state-array coercion through `String(...)`, text helpers, template interpolation, `.toString()`, or `.join()`. Whole-content early returns/conditional mounts are valid resource guards, not column-authorization failures. Response-side filtering of surplus platform rows is allowed. A positive navigation, route, or row-clear signal must be consumed by that same surface: a `ProtectedRoute` must be returned by the dynamic object route and use its resolved entity key, and an explicit empty row branch must occur on a Table/Grid/Canvas row prop or flow into it. Unrelated guards, entity filters, row props, store clears, or page components do not satisfy the gate.
 
@@ -140,6 +166,11 @@ The edit-key audit inspects actual call arguments and ignores comments, inert st
 The audit is heuristic. Its stringification rule is a targeted defense against known bad shapes, not complete data-flow proof. It must reject coercion that affects a normalization result or permission branch, including direct `if`/`switch`/loop conditions. It must lexically ignore comments and string literals and must not fail on diagnostic-only logging inside a named normalization helper, including structured log arguments, `fieldAccess`-specific parameter names, and semicolonless code where an earlier return ends through automatic semicolon insertion. Parenthesized, bracketed, or operator-continued returns remain result-affecting and must still fail. Host tests must prove permission matching, actual form field sets, payloads, Lookup target visibility, generation safety, and server-side enforcement.
 
 ## Executable behavior conformance
+
+验证权限列表、字段或操作时，从有效的 IAM DTO 出发，只改变待测条件。保留原 `principal` 和 `scope`，不得由适配器补值。其他原因导致的提前拒绝不能算作目标检查通过。
+
+- 写入测试中，严格校验主体的宿主须能正常初始化。仅授予另一种记录写权限时，单条和批量编辑不得互相代用。仅撤销 `meta.field.read` 时保留原写权限和 Schema。两种情形下 Service 都须拒绝写入，持久化次数为零。
+- 将合法的空数组 `permissions: []` 与非数组分开验证。非数组在 UI 加载器必须报错并阻断 Schema，在纯模型必须拒绝授权且不抛异常。
 
 Static source signals cannot prove that permission helpers deny missing access. A helper set that always returns `true` is invalid even if every required function name exists. Create a thin adapter that imports the production helpers and exports:
 
@@ -210,17 +241,29 @@ Adapt the import/factory names to the host without adding a production test swit
 node tools/make-app-permission/principal-response-conformance-suite.mjs test/adapters/principal-response.mjs
 ```
 
-The loader resolves a validated `{scope,permissions,...}` DTO for successful IAM responses and rejects completed failures/malformed success; adapt a different existing host error-state API through its actual failure signal, not a synthetic successful empty result. The suite injects SDK transport responses, not a fake normalized model: success and empty envelopes, business errors with valid-looking data, invalid data, identity claims, and HTTP 401/403/503 including structured denial contacts. It also rejects missing/invalid `fieldAccess`, empty member arrays, unknown or non-string members in selected rows, even alongside a valid row; neither dropping the bad row nor returning successful empty grants is valid. Clearly unrelated rows remain outside selected-row validation, and valid empty grants/maps remain valid. Keep a host integration test for the subsequent permission-to-Schema ordering and zero protected requests after invalid IAM.
+The loader returns a validated `{principal,scope,permissions}` DTO on success. Preserve the IAM principal unchanged. Reject missing, blank or non-string principals, malformed responses and completed failures through the host's actual error path. The suite injects SDK responses covering valid and empty grants, business failures, identity claims and HTTP 401/403/503. HTTP 200 with business code 403 and a confirmed denial must preserve the same reason, permission key and contacts. Missing or invalid `fieldAccess`, empty member arrays, unknown or non-string members in selected rows fail the snapshot even alongside a valid row. Clearly unrelated rows remain outside selected-row validation. Valid empty grants/maps remain valid. Compare the own field keys and their exact state arrays for both plain and null-prototype dictionaries. Reject custom prototypes. Also run the [host recovery tests](#refresh-tests) to verify the session binding and zero dependent requests after invalid IAM.
 
 ## Host gate integration
 
-将当前安装 Skill 的完整 `scripts/` 目录复制到项目工具目录，例如 `tools/make-app-permission/`，保留相对导入的依赖；项目已有目录时沿用实际位置，或使用版本化构建依赖。以下为项目根目录运行的门禁示例，工具路径相对于项目，不依赖本机 Skill 安装：
+将当前安装 Skill 的完整 `scripts/` 目录复制到项目工具目录，例如 `tools/make-app-permission/`，保留相对导入的依赖；项目已有目录时沿用实际位置，或使用版本化构建依赖。不要按文件名挑选或从其他版本拼接。复制后在没有安装副本的环境运行 `--help` 和真实门禁，缺依赖即失败，不跳过管理员反馈或其他校验。以下为项目根目录运行的门禁示例，工具路径相对于项目，不依赖相邻仓库或本机 Skill 安装。
 
 ```bash
-node tools/make-app-permission/audit-make-app-permission.mjs "<project-root>"
+node tools/make-app-permission/audit-make-app-permission.mjs .
 ```
 
-- Keep the audit and conformance runner project-local, or consume them from a versioned build dependency. Do not make CI depend on a sibling checkout or an unversioned local Skill installation.
+默认目录覆盖全部权限代码时无需创建配置。使用非默认共享权限目录时须传入 `--config`，使用公共权限提示时须传入[反馈适配器](#administrator-feedback-gate)。两者同时适用时，在同一条命令中保留两项参数。以下示例的 `test/permission-audit.json` 同时覆盖一个默认目录和一个自定义目录。
+
+```json
+{"sharedRoots":["apps/packages/permission-runtime/src","packages/access-core/src"]}
+```
+
+```bash
+node tools/make-app-permission/audit-make-app-permission.mjs . \
+  --config test/permission-audit.json --feedback-adapter test/adapters/administrator-feedback.mjs
+```
+
+只读范围按对象核对 UI 和 Service 的写入入口，逐个验证未提供的操作在 Service 被拒且下游写请求为 0。保留原始 `FAIL`，不得通过缩小扫描目录或补造权限消除诊断。
+
 - Make the host's default test, CI workflow, or publish verification invoke the audit, pure-model conformance, UI/Service write conformance and UI wire-response conformance. A change record stating that two projects passed once is acceptance evidence, not a continuing gate.
 - Add a host contract test that asserts the gate commands still exist and that the vendored/current runners contain the multi-state-array audit and behavior cases.
 - Treat source-to-installed-Skill comparison as a local install/release verification. Generic CI must not require a developer home-directory copy.
@@ -234,18 +277,35 @@ node skills/make-app-permission/scripts/check-installed-skill-sync.mjs \
 
 It must fail on source-only, installed-only, or content-mismatch files. Do not replace this complete comparison with a hand-maintained file list.
 
+## 平台审计回归
+
+先按[刷新测试](#refresh-tests)实测浏览器和下游调用，核对优化前后权限、字段和业务结果。静态审计不能证明线上调用次数。
+
+源仓库保留 25 组独立样例、2 组跨页面反例、57 组最终输入样例及补充对照，另验固定页面、动态路由、严格警告和适配器组合。按[验收结论](#completion-rule)逐项比对原始终态、退出码和对应诊断。配置错误、异常退出或其他诊断不能代替预期结果。只有审计内部对同一事项的验证可以补充证据。
+
+### 从授权判断验证到最终输入
+
+宿主按真实路由、请求与呈现逐表验证正常、拒绝、撤权、换主体和恢复。仅改解构顺序、路由参数或快照字段名不应改变结论。不得依赖项目名、目录、业务字段或组件名豁免。
+
+| 检查 | 必验行为和反例 |
+| --- | --- |
+| 路由和菜单 | 从路由、守卫、子组件追到实际读取参数和取消信号。逐项核对所有菜单集合、最终目标和直达路由。对象入口需可用元数据及 `meta.entity.read`，加载记录另验 `data.record.read`。分析等入口按实际资源和操作验证权限。多份权限输入不按名称或顺序选取。导航网格 `MobileWorkbenchGrid` 须确认正式导入、筛选和同键跳转。覆盖直接返回和局部条件 JSX。测试计数正确但传原始菜单、交换集合、覆盖链接，以及 JSX 创建前后通过别名、解构或共享引用改键、追加未授权项。未证实的集合报 `entity_navigation_flow_unverified`。 |
+| 最终行源 | 表格、元数据、记录读取和 `onDataLoad` 对应同一权限上下文和对象。拒绝时本次渲染无旧行、无新读取，旧响应迟到不得回填。清空行不代表虚拟分页源失效，另验旧源取消、销毁和停止取数。只调状态更新函数、清空另一张表、未挂载示例、无关清理、重复属性或资格计算后切换主体与对象均不能作证。 |
+| 共享列表 | 逐个追踪默认导入、具名默认导入、显式重导出、相对路径和目录入口。各调用方分别核对读权、对象和数据代次。只追到上游 Hook 时 `record_row_owner_requires_review` 列出已识别调用点。一个调用点未绑定、输入不明或来源失配仍报 `record_rows_not_cleared_on_read_revoke`。 |
+| 行和字段 | 桌面、移动、列表及关联入口分别测完全撤权和[字段单独收窄](ui-permission-runtime.md#entity-navigation-and-table-surface)。用同 ID、关联键不变、不同授权代次和不同值测试已加载及在途结果。纯格式化允许，按索引或 ID 找旧记录、补一个旧字段、拼接缓存都须拦截。核验实际返回值及迟到响应，不能只看 `map` 和依赖数组。 |
+| 审批历史 | 任务、实例、业务记录分别核实 Service 定位及原访问资格。仅正式 `MobileTimeline` 与桌面表在同一返回视图中按同一快照呈现事件时报告 `timeline_access_requires_review`，含实际消费的局部 JSX。废弃变量、未调用回调、不可达分支和另一作用域的表仍逐表检查。切换、拒绝和卸载后不得回填旧历史。 |
+| IAM | 按[出站核验](principal-filter-verification.md#先核实出站请求)截获直接、三参数和四参数请求的最终 JSON，区分发送与响应处理。默认只发可信 App 范围。核实原身份和应用范围，覆盖别名、解构、条件、展开、逻辑赋值、`Object.assign` 和覆盖写入。浏览器输入必须拒绝，来源不明保持非零。固定过滤另验全量决策和字段状态等价。 |
+| 刷新别名 | 同名业务刷新不能证明访问恢复。菜单触发权限重取或别名用途不明，按 `access_reload_requires_review` 检查实际次数和触发点。 |
+
+复杂封装或动态分派可能需要宿主补证。保留独立创建、字段白名单、拒绝优先和聚合权限范围。诊断说明静态证据不足，单凭它不能认定运行时越权。
+
 ## Completion rule
 
-Do not report complete until:
+**项目验收**。保留审计工具版本、实际配置、入口、适配器、原始输出和退出码。原始审计只接受 `PASS`（0）。`FAIL`（1）优先于 `REVIEW_REQUIRED`（2），两者均阻断。参数错误也返回 2 并显示用法，不算复核。普通模式的警告须逐项核实并记录。包装脚本、诊断白名单、人工复核和行为补测均不能改写结果。
 
-- new/changed tests pass;
-- the permission audit passes or every warning is explicitly resolved;
-- the executable permission conformance suite passes against production helpers;
-- the host's default test, CI, or publish gate invokes both permission checks;
-- Skill metadata/quick validation and cross-Skill contract tests pass;
-- a real reference project passes the audit without changing that project;
-- source and installed Skill copies are synchronized;
-- complex revisions have fresh-agent forward-test evidence when available.
+默认测试、CI 或发布门禁须执行上述审计及生产权限模型、UI 响应、UI／Service 写入、页面撤权和适用的反馈、固定过滤验证。复杂写法按真实调用链补证，不改业务代码迎合扫描器。
+
+**Skill 发布验收**。新增与原有测试、元数据、快速校验、跨 Skill 合同须通过。至少一个未修改的真实参考项目须通过当前工具的原始审计。发布或安装时核对完整安装副本与源目录一致，隔离复制验证不代表实际安装已同步。复杂改动在有独立复验条件时另附复验记录。这些发布检查不引入宿主 CI 的本机路径依赖。
 
 ## Administrator feedback gate
 
@@ -255,11 +315,13 @@ The existing `--config <json-file>` may be combined with `--feedback-adapter` in
 
 This gate does not validate a lookup URL, require a URL argument, require a caller-supplied `appKey` or inspect SDK query arguments. The established SDK/shared request adapter owns trusted AppKey injection and optional URL handling under `make-app-auth/references/auth-app-context.md`; preserve that implementation. `--feedback-adapter` is a local test-module path, not an endpoint setting.
 
-Copy `administrator-feedback-audit.mjs` and `administrator-feedback-conformance-suite.mjs` alongside the project-local permission audit. Export `mountAdministratorFeedback(props)` from a thin test adapter that mounts the App's actual production feedback component using its existing component test stack. Inject only the SDK/network boundary; do not duplicate the contact effect or return invented contact text. `props` contains `auth`, `payload`, `scope`, `contextKey` and optional retry/close callbacks. The mounted result exposes:
+按 [Host gate integration](#host-gate-integration) 交接同版完整 `scripts/` 目录。按 [拒绝联系人合同](../../make-app-auth/references/access-help.md) 消费拒绝载荷内的 `data.appAdministrators`，显式空数组不再查询，字段缺失按 SDK 能力和原作用域处理。不要假设顶层 `administrators` 等价。锁版应用先确认实际协议，适配器不得改造拒绝载荷或替宿主查联系人。
+
+Export `mountAdministratorFeedback(props)` from a thin test adapter that mounts the App's actual production feedback component using its existing component test stack. Inject only the SDK/network boundary; do not duplicate the contact effect or return invented contact text. `props` contains `auth`, `payload`, `scope`, `contextKey` and optional retry/close callbacks. The mounted result exposes:
 
 | Member | Required behavior |
 | --- | --- |
-| `snapshot()` | Read the currently rendered permission notice and return `{text, scope}` from its text content and `data-scope`; do not read a contact hook/store or the whole App's unrelated text |
+| `snapshot()` | 从本次实际渲染的通知读取 `{text, scope}`。按锁版组件真实作用域标记取值，如 `data-scope` 或 `data-permission-scope`。不得照抄输入 scope、读取内部状态或混入页面其他文本 |
 | `flush()` | Flush pending UI work with the host's real test stack; do not reimplement rendering or perform network requests |
 | `unmount()` | Clean up the actual mounted component and subscriptions; safe after an earlier unmount |
 

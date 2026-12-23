@@ -33,6 +33,16 @@ Mount identity, permission, permission-aware Schema, then router/pages:
 
 The global error outlet must remain mounted outside conditional `PermissionProvider` and `SchemaProvider` success branches, under its shared error-state owner. It must still receive the first permission request failure when `AppRouter` and the page Shell have not mounted. Keep the provider order above for authorization and Schema loading; placing the outlet in a persistent app-root layer does not change that order.
 
+在路由外由唯一入口持有访问状态。以运行环境、租户、App、已验证主体和会话隔离，区分本次进入及授权代次。先确认身份，再读取当前 App 权限，校验成功后才读权限裁剪的 Schema。相同代次的并发调用共享在途加载，成功后两者一起在当前文档内存生效。失败不记为成功。浏览器刷新或真正重新进入必须取得新值，不能从持久化快照或上代次在途请求恢复。退出、切换身份或可信上下文失效时立即停用旧结果，清理敏感数据，取消旧工作并忽略迟到响应。
+
+首次渲染就检查当前访问上下文，切换会话的第一帧不能沿用旧快照或等挂载后的 Effect 再清空。按 [matchesAppScope 的适用条件](service-principal-permission.md#核对授权范围)校验 IAM 及同代次 Schema，不能用响应自行确定当前应用。
+
+菜单、对象、页签、列表与详情、搜索、筛选、分页、主题、窗口聚焦、重连和端布局切换均复用本次访问。导航用现有应用内路由，不因路径更改整体重载。检查 Provider 祖先、React key、Effect 依赖和查询库的重新挂载、聚焦、重连、定时更新配置，不能让 `pathname`、选中对象或不稳定引用驱动初始化。测 StrictMode 重挂载和生产构建，禁止用永久的“已加载”标志吞掉真实的换身份、失败恢复和新代次。登录 SDK 的真实会话校验照旧。
+
+Schema 的 `entities` 是候选集。仅有新建资格的对象也可在其中，菜单和普通对象路由仍检查 `meta.entity.read`，读取记录还需 `data.record.read`。`createFields`、`editableFields` 是字段候选集，空集不能否定操作资格，非空也不能授权。同一访问代次只能复用仍有效的授权和字段定义。业务结果须单独按 [时效和失效条件](../../make-app-service/references/request-reuse.md#是否发起一次新读取) 判断。按下文对同一代次建立对象和字段索引。点击、提交按当前状态重算授权和白名单，无须因此重拉权限。保留真实行级预检、Service 和后端授权。
+
+该边界已对照 Meta `5afd583` 的 `MetaEntityAccessResolver.selectAccessibleEntities` 和 `AppSchemaMetaTargetServiceTest.getAppSchema_shouldIncludeCreateOnlyEntityEvenWhenItIsNotReadable`。后者覆盖对象仍在 Schema、可新建但不可读取的情形。不能从返回的数组反推额外授权。
+
 Use the host API adapter for `/app/principal/permission`; never raw-fetch IAM from UI.
 
 The IAM wire response is `{code: 200, data: {principal, scope, permissions}}`. Follow `service-principal-permission.md`: the request adapter checks the business code and unwraps data exactly once before `normalizeAccess`. Do not pass the whole envelope into the pure model, unwrap a shared adapter's already-decoded DTO again, or reuse the bare `current-context` identity parser. Test this real UI loader boundary as well as the pure permission helpers.
@@ -103,9 +113,15 @@ sourceRows = recordState.items
 tableRows = canReadRecords ? sourceRows : []
 ```
 
-Render the navigation item and resolve the object route only when `canViewEntity` is true and the entity exists in permission-aware Schema. In the dynamic route, return the host resource-forbidden result when it is false. For a record-reading destination, also gate the entire business content with `canReadRecords` and any current target's classified read denial before mounting the business page. Authorized tables derive their columns from `visibleFields`, not by rewriting field grants through `canReadRecords`.
+Render the navigation item and resolve the object route only when `canViewEntity` is true and the entity exists in permission-aware Schema. In the dynamic route, return the host resource-forbidden result when it is false. Before mounting the record page, check `canReadRecords` and any confirmed object-wide read denial. Apply [field restrictions](scoped-route-feedback.md#字段拒读) to the affected fields and queries. Authorized tables derive their columns from `visibleFields`, not by rewriting field grants through `canReadRecords`.
 
 When metadata is authorized but record read is denied, keep the authorized navigation and global identity header, not the object's business UI. Replace the full content subtree (business title, toolbar/search, statistics, table headers, rows, forms and dialogs) with `inline/resource` feedback. Do not execute `onDataLoad` or preserve an empty table around it. Keep denial state outside the replaced subtree so unmounting the page cannot reset the error and restart its requests. On refresh/revocation clear the actual `sourceRows` store and counts/selections, invalidate old requests, and reject late results. `tableRows` above is a stale-row safety bound, not a requirement to mount the table. A record read grant never expands field visibility; a field read grant never authorizes a record request.
+
+关联记录和共享列表按当前主体、应用、源记录、目标对象、授权代次、实际查询和获准字段集合隔离。检查实际行、虚拟分页源、详情缓存、选中项及导出等消费者。保留业务刷新与访问上下文刷新的独立触发条件。
+
+验收时固定关联键和记录 ID，分别模拟整表撤权与字段单独收窄。先加载两列，再仅允许其中一列，分别在已有结果和旧请求在途时操作。立即清理旧数据或按当前授权重新投影，迟到响应不得回填被撤销的字段。不能只隐藏列头。重新授予后核实只消费当前授权下的有效结果。若宿主保证切换时卸载重建，须用真实权限提供器和调用方验证该路径，不能假定每次都会卸载。
+
+检查最终传给组件的行、字段、虚拟分页源和加载回调。调用状态更新函数后仍要核对本次渲染。字段缓存、局部状态补丁及格式化函数不能按记录 ID 把旧代次的值拼回当前行。菜单筛选后也要核对最终键和点击目标。按[最终输入验收](testing-and-audit.md#从授权判断验证到最终输入)覆盖共享引用、调用方和实际呈现分支。
 
 ## Create flow
 
@@ -165,28 +181,37 @@ batchEditable = visible.filter(field => bulkKeys.has(field.key) && isEditCapable
 
 ## Refresh generation
 
-Permission changes are refresh-based, but permission and permission-trimmed Schema must refresh together:
+列表刷新、手机下拉、报表刷新、保存回读都只更新业务结果。启动时返回 `forbidden` 尚无已验证身份，使用[认证启动](../../make-app-auth/references/sdk-integration.md#startup-shape)的 `onRetry`。以下**访问恢复**顺序仅在已有有效身份时使用，例如权限加载失败重试、用户明确重新检查或可信失效协议要求的更新。保留 [局部拒绝与恢复](scoped-route-feedback.md) 的范围。按既有分类区分会话失效、资源读取拒绝与单次操作拒绝。按[请求错误分类](../../make-app-auth/references/request-adapter.md#tests)处理已确认的拒绝，停止并清除对应范围的读取，不自动重放写入。拒绝标记位于业务页面外，命中、切菜单、刷新列表、重新挂载都不能清除。仅成功恢复访问后方可重新判断，不能把写入拒绝扩大为整页拒绝。浏览器刷新重新执行首次进入流程。无授权变更信号的存量页面不承诺感知远端变更。
 
 ```text
-nextAccess = await refreshPermissions()
+attempt = blockPreviousAccessAndStartRecovery()
 invalidateSchemaCache()
+nextAccess = await refreshPermissions()
+assertCurrent(attempt)
+assertKnownScope(attempt, nextAccess)
+const { session, identity } = attempt
+if (session.iamPrincipal != null && session.iamPrincipal !== nextAccess.principal) return invalidateSessionAndRequireReentry()
+if (Object.hasOwn(identity ?? {}, 'expectedPrincipal')) {
+  const expected = identity.expectedPrincipal
+  if (typeof expected !== 'string' || !expected.trim()) return blockMissingIdentityProof()
+  if (expected !== nextAccess.principal) return invalidateSessionAndRequireReentry()
+} else if (identity?.continuityVerified !== true) return blockMissingIdentityProof()
+session.iamPrincipal ??= nextAccess.principal
 nextSchema = await refreshSchema()
+assertCurrent(attempt)
+assertTrustedBinding(attempt, nextAccess, nextSchema)
 advanceAccessGeneration(nextAccess, nextSchema)
 closeOrRecomputeOpenSurfaces()
-refreshDataOnlyIfReadAllowed()
+if (originalQueryAllowed() === true) refreshDataOnlyIfReadAllowed()
 ```
 
-An equivalent query-cache/provider design is valid when it guarantees:
+`assertKnownScope` 按[可信上下文](service-principal-permission.md#核对授权范围)校验租户及已知应用。首次进入也执行[跨请求主体一致性](service-principal-permission.md#跨请求主体一致性)检查。`attempt.identity` 为宿主独立核实的本次身份依据，不能从候选 IAM 填入。经校验的原始 `principal` 首次绑定到当前认证会话 `attempt.session`，不发布候选授权。即使 Schema 失败，重试也保留这项绑定。新认证会话独立建立绑定。
 
-- Schema cache identity includes principal/tenant/App or an access generation;
-- old permission, Schema, record, candidate, and form async results cannot overwrite the new generation;
-- newly granted create/read fields appear on page refresh;
-- revoked fields/actions disappear before mutation;
-- submission is disabled during access refresh.
+同租户同应用也可能切换主体。标识变化时立即废弃旧会话的身份展示、授权和在途结果，停止本轮，交回[现有认证入口](../../make-app-auth/references/sdk-integration.md#startup-shape)。不能用新 IAM 替换旧身份或反复自动登录。完成新身份和同代次授权校验后再展示。标识相同仍须校验权限和 Schema。
 
-Treat `nextAccess` as a candidate until `nextSchema` succeeds. At refresh start, the previous authorization must no longer be usable for protected reads or writes. Publish the new permission and Schema atomically; never expose “new permission + old Schema”. If either refresh fails, remain fail-closed rather than restoring a possibly revoked old generation.
+使用等价的查询缓存或 Provider 时，缓存按主体、租户、App 和访问代次隔离。`attempt` 另绑定本次恢复序号。旧权限、Schema、记录、候选和表单请求的成功、失败与清理都不能影响新代次。
 
-Fail closed when either permission or Schema refresh fails.
+从恢复开始阻断受保护读写和提交。`nextAccess` 只作候选，两次 `assertCurrent` 和可信范围核对均通过才原子发布新权限和新 Schema。任一步失败都不恢复旧授权。重算已打开的表单与操作，写入前移除已撤销的字段和动作。浏览器重载或成功恢复后要能看到新授权的创建与读取字段。`originalQueryAllowed` 按新授权同步核对原搜索、筛选等条件。只有明确返回布尔值 `true` 才继续检查读权，条件被清除或无法确认时等待用户确认新查询。按[刷新测试](testing-and-audit.md#refresh-tests)验收。
 
 ## Readiness blockers
 

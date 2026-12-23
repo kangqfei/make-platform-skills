@@ -21,7 +21,7 @@ Route tests should cover:
 - Service-fronted published routes for `gatewayBaseUrl: "/api/make"` projects use `/api/make/**`: at minimum test `/api/make/auth/**`, `/api/make/oauth/**`, and `/api/make/app/**` or the documented business paths; prefix-free compatibility routes alone are not enough. Older `/api` projects may keep `/api/auth/**` and `/api/app/**` only as an explicit legacy contract
 - schema routes return normalized `fields` and `createFields` independently; missing `createFields` returns `[]` and never falls back to visible `fields`
 - permission-trimmed Schema caches do not reuse one principal's result for another principal and permission refresh invalidates or reloads the cached generation
-- 显式刷新成功后普通读取取得新 Schema；用可控并发顺序验证旧请求晚返回不能覆盖新值，旧请求失败也不能删除新代际缓存，并保留权限刷新失败时的 fail-closed 行为
+- 显式访问恢复时，权限和 Schema 刷新成功后普通读取取得新 Schema；用可控并发顺序验证旧请求晚返回不能覆盖新值，旧请求失败也不能删除新代际缓存，并保留权限刷新失败时的 fail-closed 行为
 - record list parses `fields`, `filter`, `groupFilter`, `sort`, `pagination`
 - record list sends Make filters as `{ expression }`, omits empty filters, and rejects malformed filter query/body values before calling the adapter
 - record-groups parses `filter`, `groupFilter`, `group`, `pagination`, requires non-empty group, and validates `capabilities.groupable === true`
@@ -145,13 +145,23 @@ Before reporting Service work as ready:
 - auth/session changes were handled by `make-app-auth`
 - build/start/port changes were handled by `make-app-runtime`
 
+## 普通业务与分析共用的请求验收
+
+对照[验收矩阵](request-reuse.md#验收矩阵)，在宿主默认测试或 CI 接入 [assert-read-step.mjs](../scripts/assert-read-step.mjs) 的适用阶段。仅浏览器直接读取普通完整 Schema 时用 `enter`，固定页面的独立能力接口按[固定页面验收](../../make-app-permission/references/fixed-service-verification.md#验收顺序)核对。两种路径都要断言真实授权、时序和结果，分别记录浏览器与 Service 出站调用。无服务端跨请求缓存也必须测菜单切换和普通刷新不重取权限或完整 Schema。故意注入重复 Effect、在途请求重复、错误跨用户命中、过期结果复用、写入后遗漏依赖及必要复核被删除的反例。
+
+**普通 Schema 与审批隔离验收**
+
+- 用实际适配器驱动预设、带排序列表、筛选和分组。在 Meta 出站口计数，覆盖同请求并行读取、已有快照和独立请求。故意让字段辅助方法闭包直读原始客户端，即使字段结果相同也要检出多读。再移除必要的字段能力校验，要求非法排序或分组在 Data 调用前被拒绝。
+- 普通表单和审批表单覆盖同名字段权限相反、各自独有字段，两种打开顺序都要核对展示、提交白名单和 Service 拒绝行为。退回重提即使与 START 同节点，也必须使用本次 TASK 的定位、字段定义、权限及动作；实例详情保持只读。普通无权不能抹掉节点合法字段，节点可写不能扩大普通编辑权。切换任务或实例后让旧响应晚到，验证新表单与普通快照不被污染。
+- 按[授权边界](request-reuse.md#service-边界)逐项注入 START、TASK、实例元数据缺失或版本错配。已有普通缓存也必须阻断，不补查普通 Schema 代替节点定义，不发依赖写请求。绑定检查、Lookup 目标读取和附件授权单独计数，不得为了零次调用删掉必要校验。
+
 ## 分析请求的调用次数与性能回归
 
 按 [聚合查询规划](aggregate-query-planning.md) 写调用预算和受控 HTTP 测试，而非仅匹配文档关键字。用真实 Service 路由、现有适配器与可计数上游夹具断言：
 
 - 同范围 count/sum/avg 等合并，多个图形复用标准结果，重复总体的同 analysisId／参数仅执行一次；不同参数、条件及范围不错误合并。新的业务查询仍读取当前值，失败不缓存成成功。
 - 无权限时零业务读取；请求内复用保留真实开始与结束复核，身份／权限／Schema 改变后丢弃结果。故障注入删除最终复核后测试应失败；只返回允许的假守卫不能过关。
-- 如已有跨请求元数据复用：初始化各资源的必要次数、命中后零重复元数据读取、筛选／路由返回不重复初始化、显式刷新重取、不同身份及代次隔离；业务聚合每次新读。缺少代次／会话保留原路径，客户端代次不授予匿名访问。
+- Service 已有跨请求元数据复用时，另核对命中后不重复读取、显式访问恢复重取、不同身份及代次隔离。保留必要复核，每次独立执行聚合读取新值。缺少代次／会话保留原路径，客户端代次不授予匿名访问。
 - 元数据失败及刷新竞态、单个／全部等待者取消、共享工作中断、正常完成不 abort、Set-Cookie 不入共享响应缓存；普通资源拒绝与整份身份失效分别处理，业务网络重试不破坏其他合法页面。
 - 唯一聚合与分页数、最大在途量、必要字段补读、超时及总分组预算均可观察；不因输入万条就逐记录／逐部门扩张请求，不以无限并发或全量浏览器下载通过测试。
 
