@@ -3,7 +3,7 @@
   "info": {
     "title": "Make Agent 控制面 API",
     "version": "1.0.0-design",
-    "description": "Agent、Plugin、Model、Runtime 配置合同；数据面由 data.openapi.json 定义。"
+    "description": "Make Agent 公开控制面与 Control Gate 协议合同；数据面由 data.openapi.json 定义，浏览器 OAuth 由 ../browser/oauth.openapi.json 定义，Console 内部管理接口由 ../console/agent.openapi.json 定义。"
   },
   "servers": [
     {
@@ -51,7 +51,8 @@
             "mode": "json",
             "requestContentType": "application/json",
             "x-make-maxRequestBytes": 8388608,
-            "x-make-maxResponseBytes": 8388608
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-audience": "public"
           },
           "MakeService.GetResource": {
             "request": {
@@ -64,7 +65,9 @@
             "mode": "json",
             "requestContentType": "application/json",
             "x-make-maxRequestBytes": 8388608,
-            "x-make-maxResponseBytes": 8388608
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-audience": "public",
+            "x-make-app-proxy": true
           },
           "MakeService.ListResources": {
             "request": {
@@ -135,7 +138,9 @@
               "webchat": {
                 "$ref": "#/components/schemas/AgentWebchatListResult"
               }
-            }
+            },
+            "x-make-audience": "public",
+            "x-make-app-proxy": true
           },
           "MakeService.UpdateResource": {
             "request": {
@@ -148,7 +153,8 @@
             "mode": "json",
             "requestContentType": "application/json",
             "x-make-maxRequestBytes": 8388608,
-            "x-make-maxResponseBytes": 8388608
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-audience": "public"
           },
           "MakeService.DeleteResource": {
             "request": {
@@ -161,7 +167,8 @@
             "mode": "json",
             "requestContentType": "application/json",
             "x-make-maxRequestBytes": 8388608,
-            "x-make-maxResponseBytes": 8388608
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-audience": "public"
           }
         },
         "requestBody": {
@@ -256,7 +263,8 @@
           "405": {
             "$ref": "#/components/responses/DomainError"
           }
-        }
+        },
+        "x-make-audience": "public"
       }
     },
     "/plugin": {
@@ -280,6 +288,20 @@
               ],
               "minLength": 23,
               "maxLength": 26
+            }
+          },
+          {
+            "name": "X-Make-Agent-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "客户端声明的能力，逗号分隔。消息创建时按发起端绑定到各任务，读取和订阅仅决定当前投影。未声明不具备交互能力。",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "examples": [
+                "control-gate-v1, plugin-package-v1, external-authorization-v1"
+              ]
             }
           }
         ],
@@ -349,7 +371,8 @@
               "updatedAt"
             ],
             "x-make-maxRequestBytes": 8388608,
-            "x-make-maxResponseBytes": 8388608
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-audience": "public"
           },
           "MakeService.GetResource": {
             "request": {
@@ -362,7 +385,8 @@
             "mode": "json",
             "requestContentType": "application/json",
             "x-make-maxRequestBytes": 8388608,
-            "x-make-maxResponseBytes": 8388608
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-audience": "public"
           },
           "MakeService.CreateResource": {
             "request": {
@@ -375,7 +399,8 @@
             "mode": "json",
             "requestContentType": "application/json",
             "x-make-maxRequestBytes": 8388608,
-            "x-make-maxResponseBytes": 8388608
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-audience": "public"
           },
           "MakeService.UpdateResource": {
             "request": {
@@ -388,7 +413,8 @@
             "mode": "json",
             "requestContentType": "application/json",
             "x-make-maxRequestBytes": 8388608,
-            "x-make-maxResponseBytes": 8388608
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-audience": "public"
           },
           "MakeService.DeleteResource": {
             "request": {
@@ -401,7 +427,8 @@
             "mode": "json",
             "requestContentType": "application/json",
             "x-make-maxRequestBytes": 8388608,
-            "x-make-maxResponseBytes": 8388608
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-audience": "public"
           },
           "MakeService.StatusResource": {
             "request": {
@@ -414,7 +441,8 @@
             "mode": "json",
             "requestContentType": "application/json",
             "x-make-maxRequestBytes": 8388608,
-            "x-make-maxResponseBytes": 8388608
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-audience": "public"
           }
         },
         "requestBody": {
@@ -474,6 +502,11 @@
                   ]
                 }
               }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
+              }
             }
           },
           "400": {
@@ -486,6 +519,9 @@
             "$ref": "#/components/responses/DomainError"
           },
           "404": {
+            "$ref": "#/components/responses/DomainError"
+          },
+          "406": {
             "$ref": "#/components/responses/DomainError"
           },
           "409": {
@@ -515,7 +551,8 @@
           "405": {
             "$ref": "#/components/responses/DomainError"
           }
-        }
+        },
+        "x-make-audience": "public"
       }
     },
     "/model": {
@@ -593,7 +630,8 @@
               "model"
             ],
             "x-make-maxRequestBytes": 8388608,
-            "x-make-maxResponseBytes": 8388608
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-audience": "public"
           }
         },
         "requestBody": {
@@ -664,7 +702,8 @@
           "405": {
             "$ref": "#/components/responses/DomainError"
           }
-        }
+        },
+        "x-make-audience": "public"
       }
     },
     "/runtime": {
@@ -736,7 +775,8 @@
               "name"
             ],
             "x-make-maxRequestBytes": 8388608,
-            "x-make-maxResponseBytes": 8388608
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-audience": "public"
           }
         },
         "requestBody": {
@@ -808,7 +848,8 @@
             "$ref": "#/components/responses/DomainError"
           }
         },
-        "description": "filter 仅 key/name/scope/meta.online 的 ==，支持 &&、||、括号；sort 仅 key/name 的 asc/desc，默认 key asc，同值追加 key asc。其他字段/运算符拒绝。"
+        "description": "filter 仅 key/name/scope/meta.online 的 ==，支持 &&、||、括号；sort 仅 key/name 的 asc/desc，默认 key asc，同值追加 key asc。其他字段/运算符拒绝。",
+        "x-make-audience": "public"
       }
     },
     "/agents": {
@@ -842,7 +883,8 @@
             "mode": "json",
             "requestContentType": "application/json",
             "x-make-maxRequestBytes": 8388608,
-            "x-make-maxResponseBytes": 8388608
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-audience": "internal"
           }
         },
         "requestBody": {
@@ -913,7 +955,8 @@
           "405": {
             "$ref": "#/components/responses/DomainError"
           }
-        }
+        },
+        "x-make-audience": "internal"
       }
     },
     "/plugin/file": {
@@ -933,6 +976,20 @@
               "minLength": 23,
               "maxLength": 23
             }
+          },
+          {
+            "name": "X-Make-Agent-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "客户端声明的能力，逗号分隔。消息创建时按发起端绑定到各任务，读取和订阅仅决定当前投影。未声明不具备交互能力。",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "examples": [
+                "control-gate-v1, plugin-package-v1, external-authorization-v1"
+              ]
+            }
           }
         ],
         "x-make-targets": {
@@ -947,7 +1004,8 @@
             "mode": "json",
             "requestContentType": "application/json",
             "x-make-maxRequestBytes": 8388608,
-            "x-make-maxResponseBytes": 8388608
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-audience": "public"
           }
         },
         "requestBody": {
@@ -977,6 +1035,11 @@
                   ]
                 }
               }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
+              }
             }
           },
           "400": {
@@ -992,6 +1055,9 @@
             "$ref": "#/components/responses/DomainError"
           },
           "405": {
+            "$ref": "#/components/responses/DomainError"
+          },
+          "406": {
             "$ref": "#/components/responses/DomainError"
           },
           "409": {
@@ -1018,7 +1084,8 @@
           "503": {
             "$ref": "#/components/responses/DomainError"
           }
-        }
+        },
+        "x-make-audience": "public"
       }
     },
     "/agent/plugin-binding": {
@@ -1035,7 +1102,8 @@
               "enum": [
                 "MakeService.GetResource",
                 "MakeService.UpdateResource",
-                "MakeService.StatusResource"
+                "MakeService.StatusResource",
+                "MakeService.DeleteResource"
               ],
               "minLength": 23,
               "maxLength": 26
@@ -1054,7 +1122,8 @@
             "mode": "json",
             "requestContentType": "application/json",
             "x-make-maxRequestBytes": 8388608,
-            "x-make-maxResponseBytes": 8388608
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-audience": "public"
           },
           "MakeService.UpdateResource": {
             "request": {
@@ -1067,7 +1136,8 @@
             "mode": "json",
             "requestContentType": "application/json",
             "x-make-maxRequestBytes": 8388608,
-            "x-make-maxResponseBytes": 8388608
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-audience": "public"
           },
           "MakeService.StatusResource": {
             "request": {
@@ -1080,7 +1150,22 @@
             "mode": "json",
             "requestContentType": "application/json",
             "x-make-maxRequestBytes": 8388608,
-            "x-make-maxResponseBytes": 8388608
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-audience": "public"
+          },
+          "MakeService.DeleteResource": {
+            "request": {
+              "$ref": "#/components/schemas/AgentPluginBindingDelete"
+            },
+            "response": {
+              "$ref": "#/components/schemas/agent_UpdateResourceResult"
+            },
+            "successStatus": 200,
+            "mode": "json",
+            "requestContentType": "application/json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-audience": "public"
           }
         },
         "requestBody": {
@@ -1097,6 +1182,9 @@
                   },
                   {
                     "$ref": "#/components/schemas/AgentPluginBindingVerify"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AgentPluginBindingDelete"
                   }
                 ]
               }
@@ -1163,6 +1251,476 @@
           "503": {
             "$ref": "#/components/responses/DomainError"
           }
+        },
+        "x-make-audience": "public"
+      }
+    },
+    "/control-gate": {
+      "post": {
+        "operationId": "controlGateResource",
+        "summary": "查询控制门禁列表或读取单个控制门禁详情",
+        "x-make-audience": "public",
+        "parameters": [
+          {
+            "name": "X-Make-Target",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MakeService.ListResources",
+                "MakeService.GetResource"
+              ],
+              "minLength": 23,
+              "maxLength": 25
+            }
+          },
+          {
+            "name": "X-Make-Agent-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "客户端声明的能力，逗号分隔。消息创建时按发起端绑定到各任务，读取和订阅仅决定当前投影。未声明不具备交互能力。",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "examples": [
+                "control-gate-v1, plugin-package-v1, external-authorization-v1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ControlGateList"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ControlGateGet"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "查询控制门禁列表或读取单个控制门禁详情",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ControlGateListResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ControlGateResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/DomainError"
+          }
+        },
+        "x-make-targets": {
+          "MakeService.ListResources": {
+            "request": {
+              "$ref": "#/components/schemas/ControlGateList"
+            },
+            "response": {
+              "$ref": "#/components/schemas/ControlGateListResponse"
+            },
+            "successStatus": 200,
+            "mode": "json",
+            "requestContentType": "application/json",
+            "x-make-audience": "public",
+            "x-make-maxRequestBytes": 524288,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
+          },
+          "MakeService.GetResource": {
+            "request": {
+              "$ref": "#/components/schemas/ControlGateGet"
+            },
+            "response": {
+              "$ref": "#/components/schemas/ControlGateResponse"
+            },
+            "successStatus": 200,
+            "mode": "json",
+            "requestContentType": "application/json",
+            "x-make-audience": "public",
+            "x-make-maxRequestBytes": 524288,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
+          }
+        }
+      }
+    },
+    "/control-gate/decision": {
+      "post": {
+        "operationId": "controlGateDecisionResource",
+        "summary": "对控制门禁提交批准或拒绝决定",
+        "x-make-audience": "public",
+        "parameters": [
+          {
+            "name": "X-Make-Target",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MakeService.CreateResource"
+              ],
+              "minLength": 26,
+              "maxLength": 26
+            }
+          },
+          {
+            "name": "X-Make-Agent-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "客户端声明的能力，逗号分隔。消息创建时按发起端绑定到各任务，读取和订阅仅决定当前投影。未声明不具备交互能力。",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "examples": [
+                "control-gate-v1, plugin-package-v1, external-authorization-v1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlGateDecisionCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "对控制门禁提交批准或拒绝决定",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlGateResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/DomainError"
+          }
+        },
+        "x-make-targets": {
+          "MakeService.CreateResource": {
+            "request": {
+              "$ref": "#/components/schemas/ControlGateDecisionCreate"
+            },
+            "response": {
+              "$ref": "#/components/schemas/ControlGateResponse"
+            },
+            "successStatus": 200,
+            "mode": "json",
+            "requestContentType": "application/json",
+            "x-make-audience": "public",
+            "x-make-maxRequestBytes": 524288,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
+          }
+        }
+      }
+    },
+    "/control-gate/rollback": {
+      "post": {
+        "operationId": "controlGateRollbackResource",
+        "summary": "回滚已提交的控制门禁变更",
+        "x-make-audience": "public",
+        "parameters": [
+          {
+            "name": "X-Make-Target",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MakeService.CreateResource"
+              ],
+              "minLength": 26,
+              "maxLength": 26
+            }
+          },
+          {
+            "name": "X-Make-Agent-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "客户端声明的能力，逗号分隔。消息创建时按发起端绑定到各任务，读取和订阅仅决定当前投影。未声明不具备交互能力。",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "examples": [
+                "control-gate-v1, plugin-package-v1, external-authorization-v1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlGateRollbackCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "回滚已提交的控制门禁变更",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlGateResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/DomainError"
+          }
+        },
+        "x-make-targets": {
+          "MakeService.CreateResource": {
+            "request": {
+              "$ref": "#/components/schemas/ControlGateRollbackCreate"
+            },
+            "response": {
+              "$ref": "#/components/schemas/ControlGateResponse"
+            },
+            "successStatus": 200,
+            "mode": "json",
+            "requestContentType": "application/json",
+            "x-make-audience": "public",
+            "x-make-maxRequestBytes": 524288,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
+          }
+        }
+      }
+    },
+    "/control-gate/challenge": {
+      "post": {
+        "operationId": "controlGateChallengeResource",
+        "summary": "启动或轮询控制门禁的通用交互式授权挑战",
+        "x-make-audience": "public",
+        "parameters": [
+          {
+            "name": "X-Make-Target",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MakeService.CreateResource",
+                "MakeService.StatusResource"
+              ],
+              "minLength": 26,
+              "maxLength": 26
+            }
+          },
+          {
+            "name": "X-Make-Agent-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "客户端声明的能力，逗号分隔。消息创建时按发起端绑定到各任务，读取和订阅仅决定当前投影。未声明不具备交互能力。",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "examples": [
+                "control-gate-v1, plugin-package-v1, external-authorization-v1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ControlGateChallengeCreate"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ControlGateChallengeStatus"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "启动或轮询控制门禁的通用交互式授权挑战",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlGateChallengeResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/DomainError"
+          }
+        },
+        "x-make-targets": {
+          "MakeService.CreateResource": {
+            "request": {
+              "$ref": "#/components/schemas/ControlGateChallengeCreate"
+            },
+            "response": {
+              "$ref": "#/components/schemas/ControlGateChallengeResponse"
+            },
+            "successStatus": 200,
+            "mode": "json",
+            "requestContentType": "application/json",
+            "x-make-audience": "public",
+            "x-make-maxRequestBytes": 524288,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
+          },
+          "MakeService.StatusResource": {
+            "request": {
+              "$ref": "#/components/schemas/ControlGateChallengeStatus"
+            },
+            "response": {
+              "$ref": "#/components/schemas/ControlGateChallengeResponse"
+            },
+            "successStatus": 200,
+            "mode": "json",
+            "requestContentType": "application/json",
+            "x-make-audience": "public",
+            "x-make-maxRequestBytes": 524288,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
+          }
+        },
+        "description": "StatusResource 在外部交互授权完成时可能原子推进门禁状态并持久化凭据，不应视为无副作用查询自动并发重试。"
+      }
+    },
+    "/control-gate/challenge/response": {
+      "post": {
+        "operationId": "controlGateChallengeResponseResource",
+        "summary": "提交控制门禁交互式挑战的结构化回调响应",
+        "x-make-audience": "public",
+        "parameters": [
+          {
+            "name": "X-Make-Target",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MakeService.CreateResource"
+              ],
+              "minLength": 26,
+              "maxLength": 26
+            }
+          },
+          {
+            "name": "X-Make-Agent-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "客户端声明的能力，逗号分隔。消息创建时按发起端绑定到各任务，读取和订阅仅决定当前投影。未声明不具备交互能力。",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "examples": [
+                "control-gate-v1, plugin-package-v1, external-authorization-v1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlGateChallengeResponseCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "提交控制门禁交互式挑战的结构化回调响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlGateChallengeResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/DomainError"
+          }
+        },
+        "x-make-targets": {
+          "MakeService.CreateResource": {
+            "request": {
+              "$ref": "#/components/schemas/ControlGateChallengeResponseCreate"
+            },
+            "response": {
+              "$ref": "#/components/schemas/ControlGateChallengeResponse"
+            },
+            "successStatus": 200,
+            "mode": "json",
+            "requestContentType": "application/json",
+            "x-make-audience": "public",
+            "x-make-maxRequestBytes": 524288,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
+          }
         }
       }
     }
@@ -1185,6 +1743,9 @@
               "type": "integer",
               "minimum": 1
             }
+          },
+          "X-Make-Agent-Capabilities": {
+            "$ref": "#/components/headers/EffectiveCapabilities"
           }
         }
       }
@@ -1899,6 +2460,24 @@
             "maxLength": 128,
             "pattern": "\\S",
             "description": "应用的可读 key；Make 中为实际环境 App 的 appKey。服务端固定原实例，不按同名新对象重定向历史。"
+          },
+          "expectedConfigVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^\\S+$",
+            "description": "可选乐观锁版本前置条件，须匹配当前活动 Agent 的 configVersion.id；不一致返回 409 config_version_conflict 并附带 currentRevision。"
+          },
+          "requestId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "可选客户端幂等请求编号；同请求重试返回已保存回执，同号不同载荷返回 409。"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "为 true 时仅执行完整鉴权、版本前置条件与领域校验而不落库、不生成版本或副作用，返回预期投影结果。"
           }
         },
         "additionalProperties": false,
@@ -1906,7 +2485,7 @@
           "key",
           "appKey"
         ],
-        "maxProperties": 8,
+        "maxProperties": 11,
         "description": "appKey/key 定位当前活动实例；最新 Agent 行锁内应用字段补丁，同字段后提交覆盖。未传字段保持，plugins 提交时整体替换；当前权限或 Schema 校验失败原子拒绝。"
       },
       "EmptyResult": {
@@ -2147,7 +2726,7 @@
             "minLength": 1,
             "maxLength": 128,
             "pattern": "\\S",
-            "description": "可选应用 key；提供时返回平台提供项与该原应用实例的用户自定义项。"
+            "description": "目标原应用实例 key；公共直连调用方必须在顶层 appKey 或 filter.expression 中的 CEL 等值条件（例如 appKey == \"app_demo\"） 中提供（可信 BFF 转发时可由网关作用域头注入），缺失有效应用范围时服务端返回 403；提供后返回平台提供项与该原应用实例的用户自定义项。"
           },
           "expand": {
             "type": "array",
@@ -2391,6 +2970,13 @@
             "maxLength": 128,
             "pattern": "\\S",
             "description": "应用的可读 key；Make 中为实际环境 App 的 appKey。服务端固定原实例，不按同名新对象重定向历史。"
+          },
+          "expectedConfigVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^\\S+$",
+            "description": "可选乐观锁版本前置条件，须匹配当前活动 Agent 的 configVersion.id；不一致返回 409 config_version_conflict 并附带 currentRevision。"
           }
         },
         "additionalProperties": false,
@@ -2399,7 +2985,7 @@
           "appKey"
         ],
         "maxProperties": 3,
-        "description": "按当前 appKey/key 定位活动 Agent 并软删除，停用绑定/渠道并取消任务，返回空对象；没有配置版本或旧实例令牌。"
+        "description": "按当前 appKey/key 定位活动 Agent 并软删除，停用绑定/渠道并取消任务，返回空对象；可选传 expectedConfigVersionId 做乐观锁版本校验（不传时保持原后写覆盖语义），不引入旧实例令牌。"
       },
       "plugin_ListResourcesResult": {
         "type": "object",
@@ -2437,121 +3023,6 @@
           "pagination"
         ],
         "maxProperties": 4
-      },
-      "PluginChannelEndpoint": {
-        "type": "object",
-        "properties": {
-          "serverURL": {
-            "type": "string",
-            "format": "uri",
-            "pattern": "^https://",
-            "minLength": 1,
-            "maxLength": 2048,
-            "description": "获权配置管理者可见的 HTTP 渠道入口地址（含 tenant、appKey、agentKey、bindingId）；不含内部连接或凭据秘密。"
-          }
-        },
-        "required": [
-          "serverURL"
-        ],
-        "additionalProperties": false,
-        "maxProperties": 1,
-        "description": "所属绑定的获权 HTTP 回调展示信息。"
-      },
-      "ChannelCapabilities": {
-        "type": "object",
-        "properties": {
-          "receiveMentions": {
-            "type": "boolean"
-          },
-          "receiveAllMessages": {
-            "type": "boolean"
-          },
-          "reply": {
-            "type": "boolean"
-          },
-          "readHistory": {
-            "type": "boolean"
-          },
-          "media": {
-            "type": "boolean"
-          },
-          "streamingCard": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "receiveMentions",
-          "receiveAllMessages",
-          "reply",
-          "readHistory",
-          "media",
-          "streamingCard"
-        ],
-        "additionalProperties": false,
-        "maxProperties": 6,
-        "description": "已核实的外部渠道机器人实际收发与卡片能力。"
-      },
-      "PluginBindingStatus": {
-        "type": "object",
-        "properties": {
-          "state": {
-            "type": "string",
-            "enum": [
-              "unconfigured",
-              "pending",
-              "active",
-              "degraded",
-              "failed",
-              "disabled"
-            ],
-            "minLength": 6,
-            "maxLength": 12,
-            "description": "绑定当前运行就绪状态。"
-          },
-          "activationId": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 255
-          },
-          "capabilities": {
-            "$ref": "#/components/schemas/ChannelCapabilities"
-          },
-          "missing": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 128
-            },
-            "maxItems": 32
-          },
-          "collectionMode": {
-            "type": "string",
-            "enum": [
-              "trigger_only",
-              "continuous"
-            ],
-            "minLength": 10,
-            "maxLength": 12
-          },
-          "deploymentReady": {
-            "type": "boolean"
-          },
-          "agentComponentState": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
-          },
-          "endpoint": {
-            "$ref": "#/components/schemas/PluginChannelEndpoint"
-          }
-        },
-        "required": [
-          "state"
-        ],
-        "additionalProperties": false,
-        "maxProperties": 8,
-        "description": "插件绑定的实时激活、应用部署就绪度与回调端点只读状态。"
       },
       "ModelProvider": {
         "type": "string",
@@ -2775,66 +3246,10 @@
           "maxDepth": 20,
           "maxNodes": 8192,
           "maxPropertiesPerObject": 128,
-          "maxArrayItems": 128,
+          "maxArrayItems": 256,
           "maxStringCharacters": 32768,
           "maxKeyCharacters": 128
         }
-      },
-      "PluginPackageInfo": {
-        "type": "object",
-        "properties": {
-          "sourceType": {
-            "$ref": "#/components/schemas/PluginSourceType"
-          },
-          "entryPath": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 256
-          },
-          "manifestDigest": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{64}$",
-            "minLength": 64,
-            "maxLength": 64
-          },
-          "files": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PluginFileEntry"
-            },
-            "maxItems": 128,
-            "description": "仅当请求 expand 包含 files（或导入候选预览）时返回。"
-          }
-        },
-        "required": [
-          "sourceType",
-          "entryPath",
-          "manifestDigest"
-        ],
-        "additionalProperties": false,
-        "maxProperties": 4,
-        "description": "带文件资产的 Plugin 不可变包元信息与可选文件清单。"
-      },
-      "PluginSpec": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "const": "skill"
-          },
-          "packageName": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64,
-            "description": "Skill frontmatter 中的规范包名。"
-          }
-        },
-        "required": [
-          "kind",
-          "packageName"
-        ],
-        "additionalProperties": false,
-        "maxProperties": 2,
-        "description": "按 kind 区分的插件类型专属规格投影（与 PluginOption.type 对应）。"
       },
       "AgentList": {
         "type": "object",
@@ -2943,7 +3358,8 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 128,
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "description": "目标原应用实例 key；公共直连调用方必须提供（可信 BFF 转发时可由网关作用域头注入），缺失有效应用范围时服务端返回 403。"
           },
           "key": {
             "type": "string",
@@ -3136,7 +3552,7 @@
         "properties": {
           "isMultiModal": {
             "type": "boolean",
-            "description": "所选模型当前是否声明多模态能力；false 时客户端隐藏上传入口。"
+            "description": "仅表示模型原生多模态能力。原生格式按该标志、inputKinds 和 supportedContentTypes 判断。即使为 false，仍须合并 documentContentTypes 与 workspaceContentTypes，按有效格式和大小限额展示上传入口。能力未知或无获权格式时隐藏入口。"
           },
           "maxFileBytes": {
             "type": "integer",
@@ -3174,7 +3590,15 @@
               "type": "string"
             },
             "uniqueItems": true,
-            "description": "MIME types supported by the enabled document-processing plugin, independently of model-native media. Omitted when unavailable."
+            "description": "已启用的内置文档插件支持的 MIME，与模型原生多模态能力独立；缺省表示未启用。"
+          },
+          "workspaceContentTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true,
+            "description": "已启用的云端工作区支持直接暂存处理的 MIME，与模型原生多模态及文档插件独立；缺省表示未启用。"
           },
           "mentionablePlugins": {
             "type": "array",
@@ -3193,58 +3617,6 @@
           "supportedContentTypes"
         ],
         "additionalProperties": false
-      },
-      "MentionablePlugin": {
-        "type": "object",
-        "properties": {
-          "pluginKey": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128
-          },
-          "pluginType": {
-            "$ref": "#/components/schemas/PluginType"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 255
-          },
-          "description": {
-            "type": "string",
-            "minLength": 0,
-            "maxLength": 4096
-          },
-          "ownerScope": {
-            "$ref": "#/components/schemas/PluginOwnerScope"
-          },
-          "version": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9007199254740991
-          },
-          "bindingId": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128
-          },
-          "packageName": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
-          }
-        },
-        "required": [
-          "pluginKey",
-          "pluginType",
-          "name",
-          "description",
-          "ownerScope",
-          "version"
-        ],
-        "additionalProperties": false,
-        "maxProperties": 8,
-        "description": "当前 Agent 已启用的对客可引用 Plugin 候选；严格排除 internal。"
       },
       "WebchatEntry": {
         "type": "object",
@@ -3435,7 +3807,7 @@
           "size": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 262144
+            "maximum": 5242880
           },
           "digestSha256": {
             "type": "string",
@@ -3546,48 +3918,6 @@
         "maxProperties": 3,
         "description": "当前原应用实例内使用该插件的 Agent 列表及删除确认摘要；不暴露其他应用的使用情况。"
       },
-      "PluginWriteSource": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "editor",
-              "markdown_upload",
-              "zip_upload",
-              "github"
-            ],
-            "minLength": 6,
-            "maxLength": 15
-          },
-          "fileName": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 255
-          },
-          "content": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 524288
-          },
-          "archiveBase64": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 7340032
-          },
-          "url": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2048
-          }
-        },
-        "required": [
-          "kind"
-        ],
-        "additionalProperties": false,
-        "maxProperties": 5,
-        "description": "应用级 Plugin 写入或预检的统一来源载荷。"
-      },
       "PluginCreate": {
         "type": "object",
         "properties": {
@@ -3667,201 +3997,6 @@
         ],
         "additionalProperties": false,
         "maxProperties": 6
-      },
-      "PluginOperationGet": {
-        "type": "object",
-        "properties": {
-          "appKey": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128,
-            "pattern": "\\S"
-          },
-          "requestId": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]+$",
-            "minLength": 1,
-            "maxLength": 255
-          }
-        },
-        "required": [
-          "appKey",
-          "requestId"
-        ],
-        "additionalProperties": false,
-        "maxProperties": 2,
-        "description": "按原 appKey 与 requestId 回读已提交的应用级 Plugin 写入幂等结果。"
-      },
-      "PluginWriteWarning": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
-          },
-          "path": {
-            "type": "string",
-            "minLength": 0,
-            "maxLength": 256
-          },
-          "message": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 1024
-          }
-        },
-        "required": [
-          "code",
-          "message"
-        ],
-        "additionalProperties": false,
-        "maxProperties": 3
-      },
-      "PluginWriteCandidate": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 255
-          },
-          "description": {
-            "type": "string",
-            "minLength": 0,
-            "maxLength": 4096
-          },
-          "package": {
-            "$ref": "#/components/schemas/PluginPackageInfo"
-          },
-          "spec": {
-            "$ref": "#/components/schemas/PluginSpec"
-          },
-          "size": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 262144
-          }
-        },
-        "required": [
-          "name",
-          "description",
-          "package",
-          "size"
-        ],
-        "additionalProperties": false,
-        "maxProperties": 5
-      },
-      "PluginWriteConflict": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "enum": [
-              "app_name_exists",
-              "platform_name_conflict",
-              "version_conflict"
-            ],
-            "minLength": 15,
-            "maxLength": 22
-          },
-          "existingKey": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128
-          },
-          "existingName": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 255
-          },
-          "existingVersion": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9007199254740991
-          },
-          "existingOwnerScope": {
-            "$ref": "#/components/schemas/PluginOwnerScope"
-          },
-          "canReplace": {
-            "type": "boolean"
-          },
-          "usageCount": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          }
-        },
-        "required": [
-          "reason",
-          "existingKey",
-          "existingName",
-          "existingVersion",
-          "existingOwnerScope",
-          "canReplace"
-        ],
-        "additionalProperties": false,
-        "maxProperties": 7
-      },
-      "PluginWriteResult": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]+$",
-            "minLength": 1,
-            "maxLength": 255
-          },
-          "dryRun": {
-            "type": "boolean"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "ready",
-              "conflict",
-              "published"
-            ],
-            "minLength": 5,
-            "maxLength": 9
-          },
-          "sourceKind": {
-            "type": "string",
-            "enum": [
-              "editor",
-              "markdown_upload",
-              "zip_upload",
-              "github"
-            ],
-            "minLength": 6,
-            "maxLength": 15
-          },
-          "candidate": {
-            "$ref": "#/components/schemas/PluginWriteCandidate"
-          },
-          "warnings": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PluginWriteWarning"
-            },
-            "maxItems": 32
-          },
-          "conflict": {
-            "$ref": "#/components/schemas/PluginWriteConflict"
-          },
-          "plugin": {
-            "$ref": "#/components/schemas/PluginOption"
-          }
-        },
-        "required": [
-          "requestId",
-          "dryRun",
-          "status",
-          "sourceKind",
-          "warnings"
-        ],
-        "additionalProperties": false,
-        "maxProperties": 8
       },
       "PluginDelete": {
         "type": "object",
@@ -4001,7 +4136,7 @@
           "size": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 262144
+            "maximum": 5242880
           },
           "digestSha256": {
             "type": "string",
@@ -4010,12 +4145,18 @@
             "maxLength": 64
           },
           "encoding": {
-            "const": "utf8"
+            "type": "string",
+            "enum": [
+              "utf8",
+              "base64"
+            ],
+            "minLength": 4,
+            "maxLength": 6
           },
           "content": {
             "type": "string",
             "minLength": 0,
-            "maxLength": 524288
+            "maxLength": 7340032
           }
         },
         "required": [
@@ -4135,6 +4276,537 @@
         ],
         "maxProperties": 3
       },
+      "ChannelCapabilities": {
+        "type": "object",
+        "properties": {
+          "receiveMentions": {
+            "type": "boolean"
+          },
+          "receiveAllMessages": {
+            "type": "boolean"
+          },
+          "receiveDirectMessages": {
+            "type": "boolean"
+          },
+          "reply": {
+            "type": "boolean"
+          },
+          "readHistory": {
+            "type": "boolean"
+          },
+          "media": {
+            "type": "boolean"
+          },
+          "streamingCard": {
+            "type": "boolean"
+          },
+          "receiveBotMentions": {
+            "type": "boolean"
+          },
+          "receiveBotMessages": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "receiveMentions",
+          "receiveAllMessages",
+          "reply",
+          "readHistory",
+          "media",
+          "streamingCard"
+        ],
+        "additionalProperties": false,
+        "maxProperties": 9,
+        "description": "已核实的外部渠道机器人实际收发与卡片能力。"
+      },
+      "PluginChannelEndpoint": {
+        "type": "object",
+        "properties": {
+          "serverURL": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://",
+            "minLength": 1,
+            "maxLength": 2048,
+            "description": "获权配置管理者可见的 HTTP 渠道入口地址（含 tenant、appKey、agentKey、bindingId）；不含内部连接或凭据秘密。"
+          }
+        },
+        "required": [
+          "serverURL"
+        ],
+        "additionalProperties": false,
+        "maxProperties": 1,
+        "description": "所属绑定的获权 HTTP 回调展示信息。"
+      },
+      "PluginBindingStatus": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "unconfigured",
+              "pending",
+              "active",
+              "degraded",
+              "failed",
+              "disabled"
+            ],
+            "minLength": 6,
+            "maxLength": 12,
+            "description": "绑定当前运行就绪状态。"
+          },
+          "activationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/ChannelCapabilities"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 32
+          },
+          "collectionMode": {
+            "type": "string",
+            "enum": [
+              "trigger_only",
+              "continuous"
+            ],
+            "minLength": 10,
+            "maxLength": 12
+          },
+          "deploymentReady": {
+            "type": "boolean"
+          },
+          "agentComponentState": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "endpoint": {
+            "$ref": "#/components/schemas/PluginChannelEndpoint"
+          },
+          "feishuPublishState": {
+            "type": "string",
+            "enum": [
+              "published",
+              "pending_approval",
+              "pending_config"
+            ],
+            "minLength": 9,
+            "maxLength": 16
+          },
+          "unauditVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "canAutoSyncConfig": {
+            "type": "boolean"
+          },
+          "referenceStatus": {
+            "type": "string",
+            "enum": [
+              "valid",
+              "invalid",
+              "unverified",
+              "not_applicable"
+            ],
+            "minLength": 5,
+            "maxLength": 14,
+            "description": "凭据引用核验状态，与配置开关和外部连通性解耦。"
+          },
+          "connectivity": {
+            "type": "string",
+            "enum": [
+              "untested",
+              "reachable",
+              "unreachable"
+            ],
+            "minLength": 8,
+            "maxLength": 11,
+            "description": "外部目标最近一次独立探测连通性状态。"
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time",
+            "minLength": 20,
+            "maxLength": 35,
+            "description": "本次引用核验时间（RFC3339）。"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "additionalProperties": false,
+        "maxProperties": 14,
+        "description": "插件绑定的实时激活、应用部署就绪度与回调端点只读状态。",
+        "examples": [
+          {
+            "state": "active",
+            "referenceStatus": "valid",
+            "connectivity": "untested",
+            "checkedAt": "2026-12-24T08:00:00Z"
+          }
+        ]
+      },
+      "PluginPackageInfo": {
+        "type": "object",
+        "properties": {
+          "sourceType": {
+            "$ref": "#/components/schemas/PluginSourceType"
+          },
+          "entryPath": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "manifestDigest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "minLength": 64,
+            "maxLength": 64
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PluginFileEntry"
+            },
+            "maxItems": 256,
+            "description": "仅当请求 expand 包含 files（或导入候选预览）时返回。"
+          }
+        },
+        "required": [
+          "sourceType",
+          "entryPath",
+          "manifestDigest"
+        ],
+        "additionalProperties": false,
+        "maxProperties": 4,
+        "description": "带文件资产的 Plugin 不可变包元信息与可选文件清单。"
+      },
+      "PluginSpec": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "const": "skill"
+          },
+          "packageName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Skill frontmatter 中的规范包名。"
+          }
+        },
+        "required": [
+          "kind",
+          "packageName"
+        ],
+        "additionalProperties": false,
+        "maxProperties": 2,
+        "description": "按 kind 区分的插件类型专属规格投影（与 PluginOption.type 对应）。"
+      },
+      "MentionablePlugin": {
+        "type": "object",
+        "properties": {
+          "pluginKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "pluginType": {
+            "$ref": "#/components/schemas/PluginType"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 4096
+          },
+          "ownerScope": {
+            "$ref": "#/components/schemas/PluginOwnerScope"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "bindingId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "packageName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "pluginKey",
+          "pluginType",
+          "name",
+          "description",
+          "ownerScope",
+          "version"
+        ],
+        "additionalProperties": false,
+        "maxProperties": 8,
+        "description": "当前 Agent 已启用的对客可引用 Plugin 候选；严格排除 internal。"
+      },
+      "PluginWriteSource": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "editor",
+              "markdown_upload",
+              "zip_upload",
+              "github"
+            ],
+            "minLength": 6,
+            "maxLength": 15
+          },
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 524288
+          },
+          "archiveBase64": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 7340032
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "expectedManifestDigest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "minLength": 64,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false,
+        "maxProperties": 6,
+        "description": "应用级 Plugin 写入或预检的统一来源载荷。"
+      },
+      "PluginOperationGet": {
+        "type": "object",
+        "properties": {
+          "appKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "\\S"
+          },
+          "requestId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "appKey",
+          "requestId"
+        ],
+        "additionalProperties": false,
+        "maxProperties": 2,
+        "description": "按原 appKey 与 requestId 回读已提交的应用级 Plugin 写入幂等结果。"
+      },
+      "PluginWriteWarning": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "path": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 256
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "maxProperties": 3
+      },
+      "PluginWriteCandidate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 4096
+          },
+          "package": {
+            "$ref": "#/components/schemas/PluginPackageInfo"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/PluginSpec"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20971520
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "package",
+          "size"
+        ],
+        "additionalProperties": false,
+        "maxProperties": 5
+      },
+      "PluginWriteConflict": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "app_name_exists",
+              "platform_name_conflict",
+              "version_conflict"
+            ],
+            "minLength": 15,
+            "maxLength": 22
+          },
+          "existingKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "existingName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "existingVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "existingOwnerScope": {
+            "$ref": "#/components/schemas/PluginOwnerScope"
+          },
+          "canReplace": {
+            "type": "boolean"
+          },
+          "usageCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "reason",
+          "existingKey",
+          "existingName",
+          "existingVersion",
+          "existingOwnerScope",
+          "canReplace"
+        ],
+        "additionalProperties": false,
+        "maxProperties": 7
+      },
+      "PluginWriteResult": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "conflict",
+              "published"
+            ],
+            "minLength": 5,
+            "maxLength": 9
+          },
+          "sourceKind": {
+            "type": "string",
+            "enum": [
+              "editor",
+              "markdown_upload",
+              "zip_upload",
+              "github"
+            ],
+            "minLength": 6,
+            "maxLength": 15
+          },
+          "candidate": {
+            "$ref": "#/components/schemas/PluginWriteCandidate"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PluginWriteWarning"
+            },
+            "maxItems": 32
+          },
+          "conflict": {
+            "$ref": "#/components/schemas/PluginWriteConflict"
+          },
+          "plugin": {
+            "$ref": "#/components/schemas/PluginOption"
+          }
+        },
+        "required": [
+          "requestId",
+          "dryRun",
+          "status",
+          "sourceKind",
+          "warnings"
+        ],
+        "additionalProperties": false,
+        "maxProperties": 8
+      },
       "plugin_StatusResourceResult": {
         "type": "object",
         "properties": {
@@ -4222,12 +4894,14 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 128,
+            "pattern": "\\S",
             "description": "已有绑定的稳定 ID；对单例插件首次新增或定位时可省略而按 pluginKey 匹配。"
           },
           "pluginKey": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 128
+            "maxLength": 128,
+            "pattern": "\\S"
           },
           "versionPolicy": {
             "$ref": "#/components/schemas/PluginVersionPolicy"
@@ -4263,16 +4937,26 @@
               "minLength": 0,
               "maxLength": 128
             }
+          },
+          "expectedConfigVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^\\S+$",
+            "description": "可选乐观锁版本前置条件，须匹配当前活动 Agent 的 configVersion.id；不一致返回 409 config_version_conflict 并附带 currentRevision。"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "为 true 时仅执行完整鉴权、版本前置条件与绑定/插件校验而不落库、不记录回执，返回预期投影结果。"
           }
         },
         "required": [
-          "requestId",
           "appKey",
           "agentKey"
         ],
         "additionalProperties": false,
-        "maxProperties": 9,
-        "description": "原子新增或局部更新单条插件绑定，保持 Agent 其他 plugins[] 不变；已有绑定省略 config 时保留原配置与全部已存密钥，发生实际变更时生成新 AgentConfigVersion 并返回完整 Agent 配置。"
+        "maxProperties": 11,
+        "description": "原子新增或局部更新单条插件绑定，保持 Agent 其他 plugins[] 不变；已有绑定省略 config 时保留原配置与全部已存密钥，可选传 requestId（幂等回执）、expectedConfigVersionId（乐观锁 CAS）与 dryRun（预检不落库），发生实际变更时生成新 AgentConfigVersion 并返回完整 Agent 配置。"
       },
       "AgentPluginBindingVerify": {
         "type": "object",
@@ -4364,6 +5048,1023 @@
           "data"
         ],
         "maxProperties": 3
+      },
+      "GateDiffItem": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 2048
+          },
+          "detail": {
+            "type": "string",
+            "maxLength": 8192
+          },
+          "destructive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title",
+          "summary"
+        ],
+        "additionalProperties": false
+      },
+      "GatePromptDiff": {
+        "type": "object",
+        "properties": {
+          "editMode": {
+            "type": "string",
+            "enum": [
+              "append",
+              "replace_section",
+              "overwrite_full"
+            ]
+          },
+          "sectionHeading": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "oldRunes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "newRunes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "shrinkPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "beforeExcerpt": {
+            "type": "string",
+            "maxLength": 16384
+          },
+          "afterExcerpt": {
+            "type": "string",
+            "maxLength": 16384
+          },
+          "addedLines": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "removedLines": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "changeStartRune": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "editMode",
+          "oldRunes",
+          "newRunes"
+        ],
+        "additionalProperties": false,
+        "description": "按 Unicode 码点记录首处变化的零基偏移。摘录围绕变化位置，增删行数按 LF 对齐。"
+      },
+      "GateSkillProvenance": {
+        "type": "object",
+        "properties": {
+          "sourceTier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "sourceLabel": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "repoUrl": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "sourceUrl": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "commitSha": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "subPath": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "installs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "manifestDigest": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "sourceTier"
+        ],
+        "additionalProperties": false
+      },
+      "GateSkillFileItem": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "executable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "size"
+        ],
+        "additionalProperties": false
+      },
+      "GateSkillRiskFinding": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "file": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "level",
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "GateSkillConflict": {
+        "type": "object",
+        "properties": {
+          "existingKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "existingName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "existingVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "existingOwnerScope": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "crossTierDowngrade": {
+            "type": "boolean"
+          },
+          "addedFiles": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "modifiedFiles": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "removedFiles": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "existingKey",
+          "existingName",
+          "existingVersion"
+        ],
+        "additionalProperties": false
+      },
+      "GateSkillAudit": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "install",
+              "upgrade",
+              "bind_existing",
+              "bundle"
+            ]
+          },
+          "packageName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "license": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "compatibility": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "allowedTools": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "maxItems": 256
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "sectionTitles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "maxItems": 128
+          },
+          "skillMarkdownPreview": {
+            "type": "string",
+            "maxLength": 65536
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/GateSkillProvenance"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateSkillFileItem"
+            },
+            "maxItems": 256
+          },
+          "executableCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "riskLevel": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "riskFindings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateSkillRiskFinding"
+            },
+            "maxItems": 256
+          },
+          "requireRiskAck": {
+            "type": "boolean"
+          },
+          "softDependencies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "maxItems": 128
+          },
+          "conflict": {
+            "$ref": "#/components/schemas/GateSkillConflict"
+          },
+          "skillsCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bundleSkills": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "maxItems": 128
+          }
+        },
+        "required": [
+          "operation",
+          "packageName",
+          "displayName"
+        ],
+        "additionalProperties": false
+      },
+      "ControlGateView": {
+        "type": "object",
+        "description": "统一控制门禁公开视图（涵盖详情、列表、决定、回滚、OAuth 及 SSE 推送的单一权威投影）。",
+        "properties": {
+          "gateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "taskId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "门禁关联的真实任务标识。无任务归属时省略。"
+          },
+          "gateKind": {
+            "type": "string",
+            "enum": [
+              "auth_only",
+              "hand_only",
+              "composite_hand_auth",
+              "group_mutation_confirm"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending_approval",
+              "awaiting_oauth",
+              "committed",
+              "rejected",
+              "rejected_policy_changed",
+              "expired",
+              "rolled_back"
+            ]
+          },
+          "requesterUid": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "requesterName": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "agentName": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "pluginKey": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "plainSummary": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "privacyNotice": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "scopeBadge": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "providerId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "providerName": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "verifiedDomains": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "maxItems": 128
+          },
+          "capabilityDiff": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateDiffItem"
+            },
+            "maxItems": 128
+          },
+          "authMode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "oauth_redirect",
+              "device_code",
+              "localhost_paste",
+              "secret_input",
+              "netbird_sso"
+            ]
+          },
+          "requireSecretInput": {
+            "type": "boolean"
+          },
+          "secretFieldLabel": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "inputHint": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "actionUrl": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "actionLabel": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "actionKind": {
+            "type": "string",
+            "enum": [
+              "pat_creation",
+              "oauth",
+              "device_flow",
+              "external_web"
+            ]
+          },
+          "patCreationUrl": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "oauthAuthorizeUrl": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "universalWebUrl": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "canRollback": {
+            "type": "boolean"
+          },
+          "canInlineConfirm": {
+            "type": "boolean"
+          },
+          "changeTarget": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "changeOp": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "warningBanner": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "promptDiff": {
+            "$ref": "#/components/schemas/GatePromptDiff"
+          },
+          "skillAudit": {
+            "$ref": "#/components/schemas/GateSkillAudit"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completionCategory": {
+            "type": "string",
+            "enum": [
+              "agent_config",
+              "shared_secret",
+              "personal_auth",
+              "skill_audit",
+              "group_mutation"
+            ]
+          },
+          "resolvedReason": {
+            "type": "string",
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "gateId",
+          "gateKind",
+          "state",
+          "requesterUid",
+          "title",
+          "plainSummary",
+          "scopeBadge",
+          "authMode",
+          "universalWebUrl",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "ControlGateOutcome": {
+        "type": "object",
+        "description": "控制门禁终态或回滚事件负载。",
+        "properties": {
+          "gateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "committed",
+              "rejected",
+              "rejected_policy_changed",
+              "expired",
+              "rolled_back"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "bindingId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "connectionId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "completionCategory": {
+            "type": "string",
+            "enum": [
+              "agent_config",
+              "shared_secret",
+              "personal_auth",
+              "skill_audit",
+              "group_mutation"
+            ]
+          },
+          "resolvedAt": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "gateId",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "ControlGateChallengeInteraction": {
+        "type": "object",
+        "description": "供应商无关的交互式授权挑战指引。",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "device_code",
+              "localhost_paste",
+              "oauth_redirect",
+              "secret_input"
+            ]
+          },
+          "authorizeUrl": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "userCode": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "callbackPort": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "expiresAt": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "ControlGateChallengeView": {
+        "type": "object",
+        "description": "控制门禁交互式挑战的当前状态与引导视图。",
+        "properties": {
+          "gate": {
+            "$ref": "#/components/schemas/ControlGateView"
+          },
+          "sessionId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending_start",
+              "pending",
+              "completed",
+              "expired",
+              "failed",
+              "denied"
+            ]
+          },
+          "interaction": {
+            "$ref": "#/components/schemas/ControlGateChallengeInteraction"
+          },
+          "error": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "gate",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "ControlGateList": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "[^\\s]"
+          },
+          "taskIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "[^\\s]"
+            },
+            "maxItems": 100,
+            "minItems": 1
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "sessionId"
+            ]
+          },
+          {
+            "required": [
+              "taskIds"
+            ]
+          }
+        ]
+      },
+      "ControlGateListResult": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ControlGateView"
+            },
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "ControlGateListResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "const": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "供人阅读的结果说明；客户端按 code 和 reason 判断分支。",
+            "minLength": 0,
+            "maxLength": 4096
+          },
+          "data": {
+            "$ref": "#/components/schemas/ControlGateListResult",
+            "description": "当前请求可见的控制门禁列表。"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "maxProperties": 3
+      },
+      "ControlGateGet": {
+        "type": "object",
+        "properties": {
+          "gateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "gateId"
+        ],
+        "additionalProperties": false
+      },
+      "ControlGateResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "const": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "供人阅读的结果说明；客户端按 code 和 reason 判断分支。",
+            "minLength": 0,
+            "maxLength": 4096
+          },
+          "data": {
+            "$ref": "#/components/schemas/ControlGateView",
+            "description": "当前控制门禁最新视图。"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "maxProperties": 3
+      },
+      "ControlGateDecisionApprove": {
+        "type": "object",
+        "properties": {
+          "gateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "decision": {
+            "type": "string",
+            "const": "approve"
+          },
+          "secretValue": {
+            "type": "string",
+            "maxLength": 16384,
+            "writeOnly": true
+          },
+          "riskAcknowledged": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "gateId",
+          "decision"
+        ],
+        "additionalProperties": false
+      },
+      "ControlGateDecisionReject": {
+        "type": "object",
+        "properties": {
+          "gateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "decision": {
+            "type": "string",
+            "const": "reject"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "gateId",
+          "decision"
+        ],
+        "additionalProperties": false
+      },
+      "ControlGateDecisionCreate": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ControlGateDecisionApprove"
+          },
+          {
+            "$ref": "#/components/schemas/ControlGateDecisionReject"
+          }
+        ],
+        "description": "对控制门禁提交批准或拒绝决定；拒绝请求不得夹带凭据。"
+      },
+      "ControlGateRollbackCreate": {
+        "type": "object",
+        "properties": {
+          "gateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "gateId"
+        ],
+        "additionalProperties": false
+      },
+      "ControlGateChallengeCreate": {
+        "type": "object",
+        "properties": {
+          "gateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "gateId"
+        ],
+        "additionalProperties": false
+      },
+      "ControlGateChallengeStatus": {
+        "type": "object",
+        "properties": {
+          "gateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "gateId"
+        ],
+        "additionalProperties": false
+      },
+      "ControlGateChallengeResponseCreate": {
+        "type": "object",
+        "properties": {
+          "gateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "callbackUrl": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "gateId",
+          "callbackUrl"
+        ],
+        "additionalProperties": false
+      },
+      "ControlGateChallengeResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "const": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "供人阅读的结果说明；客户端按 code 和 reason 判断分支。",
+            "minLength": 0,
+            "maxLength": 4096
+          },
+          "data": {
+            "$ref": "#/components/schemas/ControlGateChallengeView",
+            "description": "控制门禁交互式授权挑战状态与下一步指引。"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "maxProperties": 3
+      },
+      "AgentPluginBindingDelete": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "appKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "\\S"
+          },
+          "agentKey": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 20,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_]{1,19}$",
+            "not": {
+              "pattern": "[^A-Za-z0-9_]"
+            }
+          },
+          "bindingId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "\\S",
+            "description": "目标绑定的稳定 ID；未传时可按唯一匹配的 pluginKey 定位。"
+          },
+          "pluginKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "\\S",
+            "description": "目标插件 key；存在多条同 pluginKey 绑定时必须显式提供 bindingId。"
+          },
+          "expectedConfigVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^\\S+$",
+            "description": "可选乐观锁版本前置条件，须匹配当前活动 Agent 的 configVersion.id；不一致返回 409 config_version_conflict 并附带 currentRevision。"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "为 true 时仅执行完整鉴权、版本前置条件与解绑后快照校验而不落库、不记录回执，返回预期投影结果。"
+          }
+        },
+        "required": [
+          "appKey",
+          "agentKey"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "bindingId"
+            ]
+          },
+          {
+            "required": [
+              "pluginKey"
+            ]
+          }
+        ],
+        "additionalProperties": false,
+        "maxProperties": 7,
+        "description": "原子移除单条插件绑定，完整保留其余绑定及已存密文凭据；移除后校验最终配置（禁止移除唯一已启用模型绑定），发生变更时生成新 AgentConfigVersion 并返回完整 Agent 配置。"
+      }
+    },
+    "headers": {
+      "EffectiveCapabilities": {
+        "description": "协商出非空能力集合时回显生效的能力。未声明或无能力生效时省略。协商后的业务错误保留回显，协商前拒绝的请求不保证返回。",
+        "schema": {
+          "type": "string"
+        }
       }
     }
   },

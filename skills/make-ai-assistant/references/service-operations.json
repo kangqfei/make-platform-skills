@@ -1,12 +1,26 @@
 {
-  "sourceCommit": "af43382e79f68efac0570ed343284c570b504118",
+  "sourceCommit": "c727710f36291a45dd3ce9d9be3d5c9ef39f662c",
   "post": {
     "/agent": [
       "GetResource",
       "ListResources"
     ],
-    "/agent/input-capabilities": [
+    "/control-gate": [
+      "ListResources",
       "GetResource"
+    ],
+    "/control-gate/decision": [
+      "CreateResource"
+    ],
+    "/control-gate/rollback": [
+      "CreateResource"
+    ],
+    "/control-gate/challenge": [
+      "CreateResource",
+      "StatusResource"
+    ],
+    "/control-gate/challenge/response": [
+      "CreateResource"
     ],
     "/session": [
       "CreateResource",
@@ -20,18 +34,6 @@
       "CreateResource",
       "GetResource",
       "ListResources"
-    ],
-    "/session/message/queue": [
-      "ListResources"
-    ],
-    "/session/message/cancel": [
-      "CreateResource"
-    ],
-    "/session/message/resume": [
-      "CreateResource"
-    ],
-    "/session/message/feedback": [
-      "UpdateResource"
     ],
     "/session/task": [
       "GetResource",
@@ -55,10 +57,436 @@
     ],
     "/content": [
       "CreateResource"
+    ],
+    "/session/message/feedback": [
+      "UpdateResource"
+    ],
+    "/session/message/resume": [
+      "CreateResource"
+    ],
+    "/agent/input-capabilities": [
+      "GetResource"
+    ],
+    "/session/message/queue": [
+      "ListResources"
+    ],
+    "/session/message/cancel": [
+      "CreateResource"
+    ],
+    "/session/task/step": [
+      "ListResources"
+    ],
+    "/oauth/launch": [
+      "CreateResource"
+    ],
+    "/oauth/complete": [
+      "CreateResource"
     ]
   },
   "get": [
     "/session/stream",
     "/content"
-  ]
+  ],
+  "actions": [
+    {
+      "document": "openapi.json",
+      "path": "/agent",
+      "method": "POST",
+      "target": "MakeService.GetResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": false
+    },
+    {
+      "document": "openapi.json",
+      "path": "/agent",
+      "method": "POST",
+      "target": "MakeService.ListResources",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": false
+    },
+    {
+      "document": "openapi.json",
+      "path": "/control-gate",
+      "method": "POST",
+      "target": "MakeService.ListResources",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 524288,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": true
+    },
+    {
+      "document": "openapi.json",
+      "path": "/control-gate",
+      "method": "POST",
+      "target": "MakeService.GetResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 524288,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": true
+    },
+    {
+      "document": "openapi.json",
+      "path": "/control-gate/decision",
+      "method": "POST",
+      "target": "MakeService.CreateResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 524288,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": true
+    },
+    {
+      "document": "openapi.json",
+      "path": "/control-gate/rollback",
+      "method": "POST",
+      "target": "MakeService.CreateResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 524288,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": true
+    },
+    {
+      "document": "openapi.json",
+      "path": "/control-gate/challenge",
+      "method": "POST",
+      "target": "MakeService.CreateResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 524288,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": true
+    },
+    {
+      "document": "openapi.json",
+      "path": "/control-gate/challenge",
+      "method": "POST",
+      "target": "MakeService.StatusResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 524288,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": true
+    },
+    {
+      "document": "openapi.json",
+      "path": "/control-gate/challenge/response",
+      "method": "POST",
+      "target": "MakeService.CreateResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 524288,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": true
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session",
+      "method": "POST",
+      "target": "MakeService.CreateResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": false
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session",
+      "method": "POST",
+      "target": "MakeService.GetResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": false
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session",
+      "method": "POST",
+      "target": "MakeService.ListResources",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": false
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session/preference",
+      "method": "POST",
+      "target": "MakeService.UpdateResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": false
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session/message",
+      "method": "POST",
+      "target": "MakeService.CreateResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": true
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session/message",
+      "method": "POST",
+      "target": "MakeService.GetResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": true
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session/message",
+      "method": "POST",
+      "target": "MakeService.ListResources",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": true
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session/task",
+      "method": "POST",
+      "target": "MakeService.GetResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": true
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session/task",
+      "method": "POST",
+      "target": "MakeService.ListResources",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": true
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session/task/stop",
+      "method": "POST",
+      "target": "MakeService.CreateResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": false
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session/task/steer",
+      "method": "POST",
+      "target": "MakeService.ListResources",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": false
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session/run",
+      "method": "POST",
+      "target": "MakeService.GetResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": false
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session/run",
+      "method": "POST",
+      "target": "MakeService.ListResources",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": false
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session/run/answer",
+      "method": "POST",
+      "target": "MakeService.CreateResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": false
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session/request",
+      "method": "POST",
+      "target": "MakeService.GetResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": false
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session/stream",
+      "method": "GET",
+      "target": "",
+      "audience": "public",
+      "mode": "sse",
+      "maxRequestBytes": null,
+      "maxResponseBytes": null,
+      "capabilityHeader": true
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/content",
+      "method": "POST",
+      "target": "MakeService.CreateResource",
+      "audience": "public",
+      "mode": "multipart",
+      "maxRequestBytes": 8454144,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": false
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/content",
+      "method": "GET",
+      "target": "",
+      "audience": "public",
+      "mode": "download",
+      "maxRequestBytes": null,
+      "maxResponseBytes": null,
+      "capabilityHeader": false
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session/message/feedback",
+      "method": "POST",
+      "target": "MakeService.UpdateResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": false
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session/message/resume",
+      "method": "POST",
+      "target": "MakeService.CreateResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": true
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/agent/input-capabilities",
+      "method": "POST",
+      "target": "MakeService.GetResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": false
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session/message/queue",
+      "method": "POST",
+      "target": "MakeService.ListResources",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": false
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session/message/cancel",
+      "method": "POST",
+      "target": "MakeService.CreateResource",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 8388608,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": false
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session/task/step",
+      "method": "POST",
+      "target": "MakeService.ListResources",
+      "audience": "public",
+      "mode": "json",
+      "maxRequestBytes": 524288,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": true
+    },
+    {
+      "document": "browser.oauth.openapi.json",
+      "path": "/oauth/launch",
+      "method": "POST",
+      "target": "MakeService.CreateResource",
+      "audience": "browser",
+      "mode": "json",
+      "maxRequestBytes": 524288,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": true
+    },
+    {
+      "document": "browser.oauth.openapi.json",
+      "path": "/oauth/complete",
+      "method": "POST",
+      "target": "MakeService.CreateResource",
+      "audience": "browser",
+      "mode": "json",
+      "maxRequestBytes": 524288,
+      "maxResponseBytes": 8388608,
+      "capabilityHeader": true
+    }
+  ],
+  "headers": {
+    "request": [
+      "X-Make-Agent-Capabilities",
+      "Last-Event-ID"
+    ],
+    "response": [
+      "X-Make-Agent-Capabilities",
+      "Retry-After",
+      "X-Request-ID",
+      "Content-Type",
+      "Content-Disposition",
+      "Cache-Control",
+      "WWW-Authenticate"
+    ]
+  }
 }

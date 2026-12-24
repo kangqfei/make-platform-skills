@@ -1,9 +1,10 @@
 {
-  "source": "agent-design/docs/contracts/public",
-  "sourceCommit": "af43382e79f68efac0570ed343284c570b504118",
+  "source": "agent-design/docs/contracts",
+  "sourceCommit": "c727710f36291a45dd3ce9d9be3d5c9ef39f662c",
   "sha256": {
-    "openapi.json": "17b6c5522d4db8da5a88ab2216fe18076b97c06ef32a2ecf2fb8167ea20ef963",
-    "data.openapi.json": "a2bb4c703d71715dd7894ac96291f66f4df8a17ea1595a6de01a052a29189271",
-    "events.schema.json": "47b44cdab77abdd1545c443edd0e0cbf116736060c8e7afce089d9bd3ee53959"
+    "openapi.json": "ca17590de0f858b43814b0c89b140a2750f0cb4872b6b75fb1dc9c534401032a",
+    "data.openapi.json": "a4e0144d15c6182ea99cfbd1d5f6eb433806f9300099d36f0d6fc3c09b0ca581",
+    "events.schema.json": "d0bf2652fea1090a322136de097ebbc7d5b3bc50c480d6374c46f32b40a53b37",
+    "oauth.openapi.json": "bc1dde88465e6faecccdb4bff0935a2d14cfc0d5df0dc1b79e390acb2bb44672"
   }
 }

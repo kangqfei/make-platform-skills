@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://make.qfei.cn/contracts/agent/events.schema.json",
   "title": "Agent SSE decoded frame",
-  "description": "持久 changed 事件带 id；临时预览和 error 不带 id；注释心跳不属于 JSON 事件。",
+  "description": "持久 changed 与 control.gate* 事件带合法十进制 id；control.gate* 仅对声明 X-Make-Agent-Capabilities: control-gate-v1 的订阅推送；临时预览和 error 不带 id；注释心跳不属于 JSON 事件。",
   "oneOf": [
     {
       "type": "object",
@@ -263,6 +263,90 @@
             },
             "item": {
               "$ref": "data.openapi.json#/components/schemas/RequestResult"
+            }
+          },
+          "required": [
+            "sessionId",
+            "item"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event",
+        "id",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "control.gate"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "pattern": "^session_[0-9a-f]{12}7[0-9a-f]{3}[89ab][0-9a-f]{15}$",
+              "minLength": 40,
+              "maxLength": 40
+            },
+            "taskId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "item": {
+              "$ref": "openapi.json#/components/schemas/ControlGateView"
+            }
+          },
+          "required": [
+            "sessionId",
+            "item"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event",
+        "id",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "control.gate.resolved"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "pattern": "^session_[0-9a-f]{12}7[0-9a-f]{3}[89ab][0-9a-f]{15}$",
+              "minLength": 40,
+              "maxLength": 40
+            },
+            "taskId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "item": {
+              "$ref": "openapi.json#/components/schemas/ControlGateOutcome"
             }
           },
           "required": [

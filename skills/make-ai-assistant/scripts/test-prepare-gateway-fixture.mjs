@@ -9,12 +9,10 @@ import { createHash } from 'node:crypto';
 const scripts = path.dirname(fileURLToPath(import.meta.url));
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-fixture-'));
 const hashes = {
-  'openapi.json':
-    '17b6c5522d4db8da5a88ab2216fe18076b97c06ef32a2ecf2fb8167ea20ef963',
-  'data.openapi.json':
-    'a2bb4c703d71715dd7894ac96291f66f4df8a17ea1595a6de01a052a29189271',
-  'events.schema.json':
-    '47b44cdab77abdd1545c443edd0e0cbf116736060c8e7afce089d9bd3ee53959',
+  "openapi.json": "ca17590de0f858b43814b0c89b140a2750f0cb4872b6b75fb1dc9c534401032a",
+  "data.openapi.json": "a4e0144d15c6182ea99cfbd1d5f6eb433806f9300099d36f0d6fc3c09b0ca581",
+  "events.schema.json": "d0bf2652fea1090a322136de097ebbc7d5b3bc50c480d6374c46f32b40a53b37",
+  "oauth.openapi.json": "bc1dde88465e6faecccdb4bff0935a2d14cfc0d5df0dc1b79e390acb2bb44672"
 };
 try {
   const installed = path.join(root, '独立 Skill scripts');
@@ -29,7 +27,7 @@ try {
   const first = run();
   assert.equal(first.status, 0, first.stderr);
   const source = JSON.parse(fs.readFileSync(path.join(output, 'source.json')));
-  assert.equal(source.sourceCommit, 'af43382e79f68efac0570ed343284c570b504118');
+  assert.equal(source.sourceCommit, 'c727710f36291a45dd3ce9d9be3d5c9ef39f662c');
   assert.deepEqual(source.sha256, hashes);
   for (const [file, hash] of Object.entries(hashes)) {
     assert.equal(
@@ -49,27 +47,15 @@ try {
     fs.readFileSync(path.join(scripts, '../references/service-operations.json')),
   );
   assert.equal(operations.sourceCommit, source.sourceCommit);
-  const dataPaths = Object.entries(documents['data.openapi.json'].paths);
-  const dataPost = Object.fromEntries(dataPaths.flatMap(([resource, handlers]) => {
-    if (!handlers.post) return [];
-    const actions = Object.keys(handlers.post['x-make-targets'])
-      .map((target) => target.replace(/^MakeService\./u, ''));
-    return [[resource, actions.sort()]];
-  }));
-  const appPost = Object.fromEntries(
-    Object.entries(operations.post).map(([resource, actions]) => [resource, actions.sort()]),
-  );
-  const agentReadActions = ['GetResource', 'ListResources'];
-  const agentTargets = documents['openapi.json'].paths['/agent'].post['x-make-targets'];
-  for (const action of agentReadActions)
-    assert.ok(Object.hasOwn(agentTargets, 'MakeService.' + action));
-  assert.deepEqual(appPost, { ...dataPost, '/agent': agentReadActions });
-  assert.deepEqual(operations.get.sort(), dataPaths
-    .filter(([, handlers]) => handlers.get)
-    .map(([resource]) => resource)
-    .sort());
-  const operationCount = Object.values(appPost).flat().length + operations.get.length;
-  assert.equal(operationCount, 25, 'App allowlist must exclude control-plane routes');
+  const approved = Object.values(documents).flatMap(doc =>
+    Object.entries(doc.paths ?? {}).flatMap(([path, handlers]) => [
+      ...Object.entries(handlers.post?.['x-make-targets'] ?? {})
+        .filter(([, op]) => op['x-make-app-proxy'] === true)
+        .map(([target]) => ['POST', path, target]),
+      ...(handlers.get?.['x-make-app-proxy'] ? [['GET',path,'']] : []),
+    ]));
+  assert.equal(approved.length, 35);
+  assert.deepEqual(operations.actions.map(({method,path,target}) => [method,path,target]), approved);
   let references = 0;
   const verifyReferences = (node, file) => {
     if (!node || typeof node !== 'object') return;

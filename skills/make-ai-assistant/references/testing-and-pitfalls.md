@@ -10,12 +10,12 @@
 - 生命周期：StrictMode、普通导航、关闭重开、用户/租户/App 切换、快速 A→B→A、迟到响应；真实 app.id 缺失、字符串/数值归一、权限刷新与失败。
 - 字节桥：认证凭据、同源路径、multipart bytes/boundary、取消与超限、原始响应/headers、401/403、唯一重试、未消费响应取消、reader 释放、Trace 恰好收束一次。
 - 终态通知：JSON／SSE／下载按实际尝试绑定 Trace，最终失败最多一次；重试和游标恢复成功保持静默。主动取消不通知，流连接／读取超时保留 `AI_REQUEST_TIMEOUT` 并通知，服务端同名 `AI_CLIENT_ABORTED` 不能被当作主动取消。未知写入回执 404／403 的通知归属与原意图保护分别验证。
-- Service：25 项 method/path/Target 组合逐项执行真实 handler；公开 assertAgentRequest 接受/拒绝样本，包含重建 filter 前原始请求的非法嵌套字段，错误 action、重复/原型键 query、Origin、跨 App/filter（括号逃逸、注释、转义与额外过滤拒绝）、input-capabilities source、Session 来源；preview/published 上游前缀及 auth helper。验证额外控制面操作被拒绝，包括插件文件及绑定管理。
+- Service：35 项 method/path/Target 组合逐项执行真实 handler；公开 assertAgentRequest 接受/拒绝样本，包含重建 filter 前原始请求的非法嵌套字段，错误 action、重复/原型键 query、Origin、跨 App/filter（括号逃逸、注释、转义与额外过滤拒绝）、input-capabilities source、Session 来源；preview/published 上游前缀及 auth helper。验证额外控制面操作被拒绝，包括插件文件及绑定管理。
 - HTTP：数字 code/msg/data 信封、HTTP/业务错误分别保留、未知 reason、坏 JSON/HTML、重定向、401/403 清洗、SSE 即时转发、文件下载原字节、断开取消。
 - 会话：历史/重命名/置顶/归档、输入预建与首次发送复用、请求未知结果、队列/取消/追加、停止受理与终态、问题回答、反馈、stream delta/正式事件/asOf 恢复。调用包真实 API，不在测试里复制状态机来证明它正确。
-- 继承能力：未知写入遇到网络中断/5xx 时实际写入恰好一次，随后查询原 requestId；回执 404/pending 不重写，401/403 保留鉴权状态与原意图。按实际 SDK 版本验证 Task 等待状态，包括 0.4.10 的 `document_processing`，同时验证非 running 状态不携带该字段、SSE 内鉴权失败不残留活动进度；重连不重发原消息。通过公开 UI 验证草稿在同身份重开可恢复、跨身份不复用、敏感字段不持久化，以及普通本人会话历史可读取；不能从类型检查推定这些行为。
+- 继承能力：未知写入遇到网络中断/5xx 时实际写入恰好一次，随后查询原 requestId；回执 404/pending 不重写，401/403 保留鉴权状态与原意图。按实际 SDK 版本验证 Task 等待状态，包括 0.4.11 的 `document_processing`，同时验证非 running 状态不携带该字段、SSE 内鉴权失败不残留活动进度；重连不重发原消息。通过公开 UI 验证草稿在同身份重开可恢复、跨身份不复用、敏感字段不持久化，以及普通本人会话历史可读取；不能从类型检查推定这些行为。
 - 继承的命令恢复与 UI 能力：回答、停止、取消排队与继续消息在 503 + 回执 404/pending 后再次操作及控制器重建均不重写，requestId 与目标保持不变；已发出上传字节后暂停再试只查回执。通过公开问题 UI 验证异步回执收敛、操作身份不匹配时不误认、题面关闭不等于答案受理、冷恢复不展示默认值或草稿为已提交摘要。验证日期/范围/时间确认、取消与秒精度，消息时间线更新不丢焦点/滚动，思考默认折叠并保留手动选择，附件原生弹窗定位。
-- 0.4.10：任务恢复覆盖 SDK 发出的详情扩展查询及其失败回退。验证输入能力为 `null`、普通消息发送，以及能力已公开且用户显式选择时的消息引用。
+- 0.4.11：任务恢复覆盖 SDK 发出的详情扩展查询及其失败回退。验证输入能力为 `null`、普通消息发送，以及能力已公开且用户显式选择时的消息引用。
 - 图文：输入能力、原件 multipart、失败重试/移除、Content 引用发送、预览/下载；“上传成功”和“模型识图成功”分别记录。
 - UI：桌面默认入口、手机 launcher 插槽可用性、关闭重开、全屏/停靠、真实点击/焦点，无内部选择器覆盖。
 
@@ -38,9 +38,9 @@
 
 ## 独立 fresh-agent forward test
 
-协议、接入流程或职责边界大改后，在隔离临时 App 进行独立新代理正向测试。只提供本 Skill、关联技能、已安装的正式 0.4.10、认证 Shell/请求层/空 Service 骨架，以及来自固定合同源的 Gateway fixture。不能提供参考 App 实现、既有修复答案或提示预期漏洞。验证者仅在临时目录修改，不部署、不用真实凭据、不写远端。
+协议、接入流程或职责边界大改后，在隔离临时 App 进行独立新代理正向测试。只提供本 Skill、关联技能、已安装的正式 0.4.11、认证 Shell/请求层/空 Service 骨架，以及来自固定合同源的 Gateway fixture。不能提供参考 App 实现、既有修复答案或提示预期漏洞。验证者仅在临时目录修改，不部署、不用真实凭据、不写远端。
 
-新项目基线的原始合同随 Skill 分发在 `scripts/fixtures/agent-v1/`，包含 `openapi.json`、`data.openapi.json`、`events.schema.json` 和记录固定提交及逐文件 SHA-256 的 `source.json`。它们是合同 `af43382e79f68efac0570ed343284c570b504118` 的原始快照。存量项目沿用与其锁版匹配的合同和测试夹具。
+新项目基线的原始合同随 Skill 分发在 `scripts/fixtures/agent-v1/`，包含 `openapi.json`、`data.openapi.json`、`events.schema.json`、`oauth.openapi.json` 和记录固定提交及逐文件 SHA-256 的 `source.json`。它们是合同 `c727710f36291a45dd3ce9d9be3d5c9ef39f662c` 的原始快照。存量项目沿用与其锁版匹配的合同和测试夹具。
 
 从 Skill 实际安装目录执行，目标必须是新的目录（只需 Node.js，无网络或额外依赖）：
 
@@ -50,7 +50,7 @@ node scripts/prepare-gateway-fixture.mjs "<isolated-app>/tests/contracts"
 
 脚本先验证所有 hash 再复制，已有目录拒绝覆盖；`node scripts/test-prepare-gateway-fixture.mjs` 验证独立安装、离线引用闭合、篡改与覆盖保护。合同里的 `servers` 是原始设计元数据，不能当作测试网络地址或宿主运行时配置。固定此快照用于离线 Gateway fixture；将来合同升级同时核验来源、hash 和正式包。Schema 能检查 DTO 结构，不能代替 CEL 语法及 Service App 范围校验。
 
-用这些原始 Schema 构造隔离 Gateway fixture，覆盖代表性接受和拒绝 DTO、信封与 SSE；测试侧可用支持 JSON Schema 2020-12 的验证器并离线注册三个文件，不能把验证器作为宿主生产依赖。让验证者实际接入、补测试并运行类型/构建/审计。检查其能否独立完成受限发现、身份生命周期、字节桥与 Service 25 项边界。
+用这些原始 Schema 构造隔离 Gateway fixture，覆盖代表性接受和拒绝 DTO、信封与 SSE；测试侧可用支持 JSON Schema 2020-12 的验证器并离线注册四个文件，不能把验证器作为宿主生产依赖。让验证者实际接入、补测试并运行类型/构建/审计。检查其能否独立完成受限发现、身份生命周期、字节桥与 Service 35 项边界。
 
 记录新代理产物、测试结果、缺陷修正和再次验证。只做了路由/status 模拟、未执行模型或真实部署，就报告这些限制。若独立执行不可用或无法完成，从发布就绪结论中排除该门槛；不能用文档关键词测试替代行为测试。
 

@@ -1,0 +1,1328 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Make Agent 浏览器 OAuth 交互契约",
+    "version": "1.0.0-design",
+    "description": "独立于标准公开控制面的浏览器 OAuth 跳转与回调契约。保留 /api/make/agent/v1/oauth/* 物理路径以及 make_oauth_ctx HttpOnly Cookie + AEAD state + 一次性 nonce + PKCE 安全闭环。"
+  },
+  "servers": [
+    {
+      "url": "https://dev-make.qtech.cn/api/make/agent/v1"
+    }
+  ],
+  "security": [
+    {
+      "UserBearer": []
+    }
+  ],
+  "paths": {
+    "/oauth/launch": {
+      "post": {
+        "operationId": "oauthLaunchCreate",
+        "summary": "已登录浏览器宿主发起 OAuth 授权跳转地址生成",
+        "x-make-audience": "browser",
+        "parameters": [
+          {
+            "name": "X-Make-Target",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MakeService.CreateResource"
+              ],
+              "minLength": 26,
+              "maxLength": 26
+            }
+          },
+          {
+            "name": "X-Make-Agent-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "客户端声明的能力，逗号分隔。消息创建时按发起端绑定到各任务，读取和订阅仅决定当前投影。未声明不具备交互能力。",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "examples": [
+                "control-gate-v1, plugin-package-v1, external-authorization-v1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthLaunchCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "已登录浏览器宿主发起 OAuth 授权跳转地址生成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthLaunchResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/DomainError",
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
+              }
+            }
+          }
+        },
+        "x-make-targets": {
+          "MakeService.CreateResource": {
+            "request": {
+              "$ref": "#/components/schemas/OAuthLaunchCreate"
+            },
+            "response": {
+              "$ref": "#/components/schemas/OAuthLaunchResponse"
+            },
+            "successStatus": 200,
+            "mode": "json",
+            "requestContentType": "application/json",
+            "x-make-audience": "browser",
+            "x-make-maxRequestBytes": 524288,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
+          }
+        },
+        "description": "强制要求有效 Make 用户 Bearer；外部 MCP OAuth 分支会种入 HttpOnly 防串绑上下文 Cookie make_oauth_ctx（Path=/api/make/agent/v1/oauth, SameSite=Lax, MaxAge=300）。"
+      },
+      "get": {
+        "operationId": "oauthLaunchRedirect",
+        "summary": "飞书 IM 卡片浏览器顶层跳转授权入口（免 Bearer，凭门禁与有效期校验）",
+        "x-make-audience": "browser",
+        "x-make-mode": "browser_redirect",
+        "security": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "gateId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "html",
+                "json"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "重定向至飞书 OAuth 授权页"
+          },
+          "400": {
+            "description": "缺少或非法的 gateId / 门禁状态不支持发起 OAuth"
+          },
+          "404": {
+            "description": "门禁不存在"
+          },
+          "410": {
+            "description": "授权链接已过期或已消费"
+          },
+          "429": {
+            "description": "请求繁忙，请稍后重试"
+          },
+          "503": {
+            "description": "OAuth 服务暂不可用"
+          }
+        }
+      }
+    },
+    "/oauth/callback": {
+      "get": {
+        "operationId": "oauthCallbackBrowser",
+        "summary": "飞书 IM 浏览器 OAuth 回调入口（免 Bearer，凭 AEAD state 与原提问人飞书身份核验）",
+        "description": "WebChat 与 Console 来源的门禁禁止通过本免登录 GET 回调完成绑定；缺少原提问人身份锚点或身份不匹配时返回 403。",
+        "x-make-audience": "browser",
+        "x-make-mode": "browser_callback",
+        "security": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "in": "query",
+            "name": "gateId",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "html",
+                "json"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "授权完成。format=json 或 Accept 包含 application/json 时返回 JSON 门禁视图，其余情况返回 HTML 页面。action=launch 的成功响应为 302。",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthCompleteResponse"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "当 action=launch 时重定向至飞书 OAuth 授权页"
+          },
+          "400": {
+            "description": "缺少或非法的 state / code 回调参数"
+          },
+          "403": {
+            "description": "授权人与原提问人身份不一致或来源受限"
+          },
+          "404": {
+            "description": "门禁或旧版 OAuth 状态不存在"
+          },
+          "409": {
+            "description": "门禁决策正在进行中或状态冲突（如 gate_decision_in_progress）"
+          },
+          "410": {
+            "description": "授权状态已过期或已消费"
+          },
+          "429": {
+            "description": "请求繁忙，请稍后重试"
+          },
+          "503": {
+            "description": "OAuth 服务暂不可用"
+          }
+        }
+      }
+    },
+    "/oauth/complete": {
+      "post": {
+        "operationId": "oauthCompleteCreate",
+        "summary": "完成 OAuth 回调授权码换取、防重放核验与凭据入库",
+        "x-make-audience": "browser",
+        "parameters": [
+          {
+            "name": "X-Make-Target",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MakeService.CreateResource"
+              ],
+              "minLength": 26,
+              "maxLength": 26
+            }
+          },
+          {
+            "name": "X-Make-Agent-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "客户端声明的能力，逗号分隔。消息创建时按发起端绑定到各任务，读取和订阅仅决定当前投影。未声明不具备交互能力。",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "examples": [
+                "control-gate-v1, plugin-package-v1, external-authorization-v1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthCompleteCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "完成 OAuth 回调授权码换取、防重放核验与凭据入库",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthCompleteResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/DomainError",
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
+              }
+            }
+          }
+        },
+        "x-make-targets": {
+          "MakeService.CreateResource": {
+            "request": {
+              "$ref": "#/components/schemas/OAuthCompleteCreate"
+            },
+            "response": {
+              "$ref": "#/components/schemas/OAuthCompleteResponse"
+            },
+            "successStatus": 200,
+            "mode": "json",
+            "requestContentType": "application/json",
+            "x-make-audience": "browser",
+            "x-make-maxRequestBytes": 524288,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
+          }
+        },
+        "description": "条件认证接口：飞书 WebChat 回调分支强制要求有效 Make UserBearer；外部 MCP OAuth（u2. state）分支允许在原 Make 会话被外部 IdP 撤销时凭借 HttpOnly make_oauth_ctx Cookie + AEAD state + 强制一次性 nonce 消费 + PKCE + Issuer 核验完成，若同时存在有效 Make UserBearer 则强制核验租户与用户与原门禁发起人一致，绝不允许跨账号串绑。 security 列出操作可用的认证方式，分支选择以 x-make-conditional-security 为准。生成器无法应用条件时必须拒绝生成该调用。",
+        "security": [
+          {
+            "UserBearer": []
+          },
+          {
+            "BrowserOAuthContextCookie": []
+          }
+        ],
+        "x-make-conditional-security": {
+          "selector": "/state",
+          "normalize": "trimSpace",
+          "match": "exactlyOne",
+          "branches": [
+            {
+              "id": "externalMcp",
+              "when": {
+                "pattern": "^u2[.]"
+              },
+              "security": [
+                {
+                  "BrowserOAuthContextCookie": []
+                }
+              ],
+              "ifValidUserBearer": {
+                "requireOriginalIdentity": [
+                  "tenantId",
+                  "userId"
+                ],
+                "onMismatch": 403
+              }
+            },
+            {
+              "id": "feishuWebChat",
+              "when": {
+                "not": {
+                  "pattern": "^u2[.]"
+                }
+              },
+              "security": [
+                {
+                  "UserBearer": []
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "DomainError": {
+        "description": "类型化错误，data.reason 决定处理；HTTP 状态与 code 一致。",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "Retry-After": {
+            "description": "限流或 AI_REQUEST_IN_PROGRESS 时返回的建议等待秒数。",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "UserBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "BrowserOAuthContextCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "make_oauth_ctx",
+        "description": "仅用于外部 MCP OAuth u2. state 回调的 HttpOnly HMAC 上下文防串绑 Cookie，网关仅在 POST /oauth/complete 单路径透传。"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599,
+            "description": "与 HTTP 状态一致的业务状态码。"
+          },
+          "msg": {
+            "type": "string",
+            "description": "供人阅读的结果说明；客户端按 code 和 reason 判断分支。",
+            "minLength": 0,
+            "maxLength": 4096
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string",
+                "description": "当前分支的安全机器原因标识；具体值及可扩展性见所属结构。",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "requestId": {
+                "type": "string",
+                "description": "调用方生成的 UUID 幂等键；同一写意图的网络重试保留原值，不同意图使用新值。",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "currentRevision": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "pattern": "^[!-~]+$",
+                    "description": "绑定应用实例、Agent 实例及配置修订的不透明令牌；原样保存和回传，不解析或加一，同名重建不复用。"
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ],
+                "description": "Agent 配置冲突返回不透明令牌；本人反馈或偏好返回各自整数版本。不得自动覆盖。"
+              },
+              "details": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "获准返回的结构化错误详情；不是稳定枚举字典。",
+                "x-make-json-limits": {
+                  "maxBytes": 65536,
+                  "maxDepth": 16,
+                  "maxNodes": 8192,
+                  "maxPropertiesPerObject": 128,
+                  "maxArrayItems": 256,
+                  "maxStringCharacters": 32768,
+                  "maxKeyCharacters": 128
+                },
+                "minProperties": 0,
+                "maxProperties": 128,
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 128
+                }
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "reason"
+            ],
+            "description": "当前操作的获权结果；ListResources 直接为数组，分页位于顶层 pagination。",
+            "maxProperties": 4
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "maxProperties": 3
+      },
+      "GateDiffItem": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 2048
+          },
+          "detail": {
+            "type": "string",
+            "maxLength": 8192
+          },
+          "destructive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title",
+          "summary"
+        ],
+        "additionalProperties": false
+      },
+      "GatePromptDiff": {
+        "type": "object",
+        "properties": {
+          "editMode": {
+            "type": "string",
+            "enum": [
+              "append",
+              "replace_section",
+              "overwrite_full"
+            ]
+          },
+          "sectionHeading": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "oldRunes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "newRunes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "shrinkPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "beforeExcerpt": {
+            "type": "string",
+            "maxLength": 16384
+          },
+          "afterExcerpt": {
+            "type": "string",
+            "maxLength": 16384
+          },
+          "addedLines": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "removedLines": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "changeStartRune": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "editMode",
+          "oldRunes",
+          "newRunes"
+        ],
+        "additionalProperties": false,
+        "description": "按 Unicode 码点记录首处变化的零基偏移。摘录围绕变化位置，增删行数按 LF 对齐。"
+      },
+      "GateSkillProvenance": {
+        "type": "object",
+        "properties": {
+          "sourceTier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "sourceLabel": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "repoUrl": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "sourceUrl": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "commitSha": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "subPath": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "installs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "manifestDigest": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "sourceTier"
+        ],
+        "additionalProperties": false
+      },
+      "GateSkillFileItem": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "executable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "size"
+        ],
+        "additionalProperties": false
+      },
+      "GateSkillRiskFinding": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "file": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "level",
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "GateSkillConflict": {
+        "type": "object",
+        "properties": {
+          "existingKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "existingName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "existingVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "existingOwnerScope": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "crossTierDowngrade": {
+            "type": "boolean"
+          },
+          "addedFiles": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "modifiedFiles": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "removedFiles": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "existingKey",
+          "existingName",
+          "existingVersion"
+        ],
+        "additionalProperties": false
+      },
+      "GateSkillAudit": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "install",
+              "upgrade",
+              "bind_existing",
+              "bundle"
+            ]
+          },
+          "packageName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "license": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "compatibility": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "allowedTools": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "maxItems": 256
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "sectionTitles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "maxItems": 128
+          },
+          "skillMarkdownPreview": {
+            "type": "string",
+            "maxLength": 65536
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/GateSkillProvenance"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateSkillFileItem"
+            },
+            "maxItems": 256
+          },
+          "executableCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "riskLevel": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "riskFindings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateSkillRiskFinding"
+            },
+            "maxItems": 256
+          },
+          "requireRiskAck": {
+            "type": "boolean"
+          },
+          "softDependencies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "maxItems": 128
+          },
+          "conflict": {
+            "$ref": "#/components/schemas/GateSkillConflict"
+          },
+          "skillsCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bundleSkills": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "maxItems": 128
+          }
+        },
+        "required": [
+          "operation",
+          "packageName",
+          "displayName"
+        ],
+        "additionalProperties": false
+      },
+      "ControlGateView": {
+        "type": "object",
+        "description": "统一控制门禁公开视图（涵盖详情、列表、决定、回滚、OAuth 及 SSE 推送的单一权威投影）。",
+        "properties": {
+          "gateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "taskId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "门禁关联的真实任务标识。无任务归属时省略。"
+          },
+          "gateKind": {
+            "type": "string",
+            "enum": [
+              "auth_only",
+              "hand_only",
+              "composite_hand_auth",
+              "group_mutation_confirm"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending_approval",
+              "awaiting_oauth",
+              "committed",
+              "rejected",
+              "rejected_policy_changed",
+              "expired",
+              "rolled_back"
+            ]
+          },
+          "requesterUid": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "requesterName": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "agentName": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "pluginKey": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "plainSummary": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "privacyNotice": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "scopeBadge": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "providerId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "providerName": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "verifiedDomains": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "maxItems": 128
+          },
+          "capabilityDiff": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateDiffItem"
+            },
+            "maxItems": 128
+          },
+          "authMode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "oauth_redirect",
+              "device_code",
+              "localhost_paste",
+              "secret_input",
+              "netbird_sso"
+            ]
+          },
+          "requireSecretInput": {
+            "type": "boolean"
+          },
+          "secretFieldLabel": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "inputHint": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "actionUrl": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "actionLabel": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "actionKind": {
+            "type": "string",
+            "enum": [
+              "pat_creation",
+              "oauth",
+              "device_flow",
+              "external_web"
+            ]
+          },
+          "patCreationUrl": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "oauthAuthorizeUrl": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "universalWebUrl": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "canRollback": {
+            "type": "boolean"
+          },
+          "canInlineConfirm": {
+            "type": "boolean"
+          },
+          "changeTarget": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "changeOp": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "warningBanner": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "promptDiff": {
+            "$ref": "#/components/schemas/GatePromptDiff"
+          },
+          "skillAudit": {
+            "$ref": "#/components/schemas/GateSkillAudit"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completionCategory": {
+            "type": "string",
+            "enum": [
+              "agent_config",
+              "shared_secret",
+              "personal_auth",
+              "skill_audit",
+              "group_mutation"
+            ]
+          },
+          "resolvedReason": {
+            "type": "string",
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "gateId",
+          "gateKind",
+          "state",
+          "requesterUid",
+          "title",
+          "plainSummary",
+          "scopeBadge",
+          "authMode",
+          "universalWebUrl",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "ControlGateOutcome": {
+        "type": "object",
+        "description": "控制门禁终态或回滚事件负载。",
+        "properties": {
+          "gateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "committed",
+              "rejected",
+              "rejected_policy_changed",
+              "expired",
+              "rolled_back"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "bindingId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "connectionId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "completionCategory": {
+            "type": "string",
+            "enum": [
+              "agent_config",
+              "shared_secret",
+              "personal_auth",
+              "skill_audit",
+              "group_mutation"
+            ]
+          },
+          "resolvedAt": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "gateId",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "ControlGateChallengeInteraction": {
+        "type": "object",
+        "description": "供应商无关的交互式授权挑战指引。",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "device_code",
+              "localhost_paste",
+              "oauth_redirect",
+              "secret_input"
+            ]
+          },
+          "authorizeUrl": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "userCode": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "callbackPort": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "expiresAt": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "ControlGateChallengeView": {
+        "type": "object",
+        "description": "控制门禁交互式挑战的当前状态与引导视图。",
+        "properties": {
+          "gate": {
+            "$ref": "#/components/schemas/ControlGateView"
+          },
+          "sessionId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending_start",
+              "pending",
+              "completed",
+              "expired",
+              "failed",
+              "denied"
+            ]
+          },
+          "interaction": {
+            "$ref": "#/components/schemas/ControlGateChallengeInteraction"
+          },
+          "error": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "gate",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "OAuthLaunchCreate": {
+        "type": "object",
+        "properties": {
+          "gateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "redirectUri": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "gateId"
+        ],
+        "additionalProperties": false
+      },
+      "OAuthLaunchResult": {
+        "type": "object",
+        "properties": {
+          "gateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "authorizeUrl": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "gate": {
+            "$ref": "#/components/schemas/ControlGateView"
+          }
+        },
+        "required": [
+          "gateId",
+          "authorizeUrl",
+          "state",
+          "gate"
+        ],
+        "additionalProperties": false
+      },
+      "OAuthLaunchResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "const": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "供人阅读的结果说明；客户端按 code 和 reason 判断分支。",
+            "minLength": 0,
+            "maxLength": 4096
+          },
+          "data": {
+            "$ref": "#/components/schemas/OAuthLaunchResult",
+            "description": "浏览器 OAuth 跳转地址、状态载荷与门禁视图。"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "maxProperties": 3
+      },
+      "OAuthCompleteCreate": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "writeOnly": true
+          },
+          "iss": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "redirectUri": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "state",
+          "code"
+        ],
+        "additionalProperties": false
+      },
+      "OAuthCompleteResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "const": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "供人阅读的结果说明；客户端按 code 和 reason 判断分支。",
+            "minLength": 0,
+            "maxLength": 4096
+          },
+          "data": {
+            "$ref": "#/components/schemas/ControlGateView",
+            "description": "OAuth 完成并原子提交后的控制门禁视图。"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "maxProperties": 3
+      }
+    },
+    "headers": {
+      "EffectiveCapabilities": {
+        "description": "协商出非空能力集合时回显生效的能力。未声明或无能力生效时省略。协商后的业务错误保留回显，协商前拒绝的请求不保证返回。",
+        "schema": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

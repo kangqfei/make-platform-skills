@@ -69,6 +69,7 @@ function makeGateway({ runningTask, rejectDetail = false } = {}) {
   const sent = [];
   const expansions = [];
   const unexpected = [];
+  const cursors = [];
   const client = createAgentClient({
     scope: { appKey: 'SampleApp', identityKey: 'sample-tenant:sample-user' },
     basePath: prefix,
@@ -77,7 +78,10 @@ function makeGateway({ runningTask, rejectDetail = false } = {}) {
       async request(request, options) {
         assert.ok(request.path.startsWith(prefix + '/'), request.path);
         const resource = request.path.slice(prefix.length).split('?')[0];
+        const headers = new Headers(request.headers);
+        assert.equal(headers.get('X-Make-Agent-Capabilities'),'control-gate-v1, plugin-package-v1, external-authorization-v1');
         if (resource === '/session/stream') {
+          assert.equal(headers.get('Last-Event-ID'), new URL(request.path,'https://fixture.invalid').searchParams.get('after'));
           assert.equal(request.method, 'GET');
           const signal = options.signal;
           return {
@@ -96,6 +100,11 @@ function makeGateway({ runningTask, rejectDetail = false } = {}) {
         switch (resource + ' ' + action) {
           case '/session MakeService.GetResource':
             return json({ session, asOf: '7' });
+          case '/control-gate MakeService.ListResources':
+            return json({items:[]});
+          case '/session/task/step MakeService.ListResources':
+            cursors.push(body.cursor);
+            return json({segments:[],nextCursor:body.cursor ? null : 'page-two'});
           case '/session/task MakeService.GetResource':
             expansions.push(body);
             return rejectDetail
@@ -151,7 +160,7 @@ function makeGateway({ runningTask, rejectDetail = false } = {}) {
     title: 'Sample',
     source: 'webchat',
   });
-  return { client, controller, sent, expansions, unexpected };
+  return { client, controller, sent, expansions, unexpected, cursors };
 }
 
 test('default SDK accepts the nullable input capability and document processing state', () => {
@@ -200,7 +209,7 @@ for (const rejectDetail of [false, true]) {
     ? 'task restore remains usable when Gateway rejects optional expansion'
     : 'task restore reads plugin details through the allowed task Get operation',
   { timeout: 10000 }, async () => {
-    const { client, controller, expansions, sent, unexpected } = makeGateway({
+    const { client, controller, expansions, sent, unexpected, cursors } = makeGateway({
       runningTask: task, rejectDetail,
     });
     try {
@@ -209,6 +218,7 @@ for (const rejectDetail of [false, true]) {
       await setImmediate();
       const snapshot = controller.getSnapshot();
       assert.deepEqual(expansions, [taskExpansion]);
+      assert.deepEqual(cursors,[undefined,'page-two']);
       assert.deepEqual(sent, []);
       assert.deepEqual(unexpected, []);
       assert.equal(snapshot.state.sessionId, sessionId);

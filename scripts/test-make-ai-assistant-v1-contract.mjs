@@ -26,6 +26,14 @@ const post = {
   '/session/run/answer': ['CreateResource'],
   '/session/request': ['GetResource'],
   '/content': ['CreateResource'],
+  '/control-gate': ['ListResources', 'GetResource'],
+  '/control-gate/decision': ['CreateResource'],
+  '/control-gate/rollback': ['CreateResource'],
+  '/control-gate/challenge': ['CreateResource', 'StatusResource'],
+  '/control-gate/challenge/response': ['CreateResource'],
+  '/oauth/launch': ['CreateResource'],
+  '/oauth/complete': ['CreateResource'],
+  '/session/task/step': ['ListResources'],
 };
 const fixtureSource = JSON.parse(
   read('skills/make-ai-assistant/scripts/fixtures/agent-v1/source.json'),
@@ -33,7 +41,7 @@ const fixtureSource = JSON.parse(
 assert.equal(ops.sourceCommit, fixtureSource.sourceCommit);
 assert.deepEqual(ops.post, post);
 assert.deepEqual(ops.get, ['/session/stream', '/content']);
-assert.equal(Object.values(ops.post).flat().length + ops.get.length, 25);
+assert.equal(Object.values(ops.post).flat().length + ops.get.length, 35);
 for (const file of [
   'skills/make-ai-assistant/SKILL.md',
   ...[

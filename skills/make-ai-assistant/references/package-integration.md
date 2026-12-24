@@ -2,7 +2,7 @@
 
 ## 安装与证据
 
-新项目启用助手时，使用项目包管理器在 UI workspace 精确锁定正式 `@qfei-design/make-ai-assistant@0.4.10`。Service 使用 `assertAgentRequest` 时，在 Service 的 dependencies 同样精确锁定此版本。核对 manifest、lockfile、实际解析结果与发布制品，记录 registry 和 integrity。使用包的公开校验器和正式制品完成验收。
+新项目启用助手时，使用项目包管理器在 UI workspace 精确锁定正式 `@qfei-design/make-ai-assistant@0.4.11`。Service 使用 `assertAgentRequest` 时，在 Service 的 dependencies 同样精确锁定此版本。核对 manifest、lockfile、实际解析结果与发布制品，记录 registry 和 integrity。使用包的公开校验器和正式制品完成验收。
 
 存量项目继续按各消费 workspace 的锁文件接入和审计。UI 与 Service 的实际 SDK 版本不一致时先报告差异。用户要求升级时，核对目标 registry 制品与公开合同，并同步更新所有 SDK 消费 workspace 的依赖、锁文件、宿主 API 文档和版本断言。复验实际调用和部署环境。
 
@@ -39,9 +39,9 @@ const client = createAgentClient({
 
 `MakeAppAssistantEntry` 负责入口解析、同步 transport 的 effect 创建/释放及 UI。不要为它再手工调用发现、管理详情、构造 bootstrap transport 或关闭 StrictMode。公开 `createMakeAppAssistantTransport` 也不再先异步读取旧 capabilities。
 
-## 0.4.10 接入验收
+## 0.4.11 接入验收
 
-相对 0.4.6，0.4.10 沿用公开入口、Node/React 范围、25 项 App 代理组合及原件 multipart 协议，随包公开合同更新为 [Agent Public API v1](make-app-protocol.md)。使用公开 UI 夹具验收日期触发器、日期时间取消与确认、键盘秒编辑、范围边界和草稿隔离。任务恢复和消息引用按 [流与附件](make-app-stream-and-attachments.md) 验证。宿主继续使用包内控件与认证字节桥。
+0.4.11 沿用公开入口、Node/React 范围及原件 multipart 协议，App 代理增加控制卡、授权与步骤读取共 10 项组合，随包公开合同更新为 [Agent Public API v1](make-app-protocol.md)。使用公开 UI 夹具验收日期触发器、日期时间取消与确认、键盘秒编辑、范围边界和草稿隔离。任务恢复和消息引用按 [流与附件](make-app-stream-and-attachments.md) 验证。宿主继续使用包内控件与认证字节桥。
 
 ## 既有版本行为
 

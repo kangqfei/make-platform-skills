@@ -22,6 +22,7 @@ try {
     'openapi.json',
     'data.openapi.json',
     'events.schema.json',
+    'oauth.openapi.json',
   ]) {
     const bytes = fs.readFileSync(new URL(name, source));
     if (

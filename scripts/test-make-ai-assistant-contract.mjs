@@ -23,7 +23,7 @@ assert.deepEqual(agentPackagePins(lockedStep), ['0.4.6']);
 const defaultSteps = steps.filter((step) => step !== lockedStep).join('\n');
 const packagePins = agentPackagePins(defaultSteps);
 assert.ok(packagePins.length, 'CI must verify the default Agent SDK');
-for (const version of packagePins) assert.equal(version, '0.4.10');
+for (const version of packagePins) assert.equal(version, '0.4.11');
 for (const file of ['verify-agent-package', 'verify-agent-terminal-notice', 'verify-agent-ui', 'verify-host-example']) {
   const command = `node skills/make-ai-assistant/scripts/${file}.mjs`;
   assert.ok(defaultSteps.includes(command), `CI must run ${file} against the default package`);
@@ -62,10 +62,10 @@ for (const file of fs.readdirSync(path.join(skill, 'references'))) {
 assert.match(guide, /MakeAppAssistantEntry/);
 const integration = read('references/package-integration.md');
 assert.match(integration, /createAgentClient/);
-assert.match(guide, /--expected-package-version=0\.4\.10/);
-assert.match(integration, /@qfei-design\/make-ai-assistant@0\.4\.10/);
+assert.match(guide, /--expected-package-version=0\.4\.11/);
+assert.match(integration, /@qfei-design\/make-ai-assistant@0\.4\.11/);
 assert.match(integration, /存量项目[^\n]*锁(?:定|版|文件)/);
-assert.match(read('agents/openai.yaml'), /0\.4\.10/);
+assert.match(read('agents/openai.yaml'), /0\.4\.11/);
 assert.match(
   read('references/make-app-host-integration.md'),
   /app\.id|app: \{ id/

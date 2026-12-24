@@ -9,7 +9,7 @@ App 保留既有编译器和构建命令。审计及文档示例按能力依次�
 项目可使用现有包管理器，仅为开发工具安装正式兼容包并核对实际解析结果；不替换主编译器、不增加生产依赖。也可使用精确版本别名 `typescript-compiler-api: npm:typescript@6.0.3`，或显式提供已有工具工作区：
 
 ```bash
-node scripts/audit-make-ai-assistant-project.mjs "<project-root>" --expected-package-version=0.4.10 --compiler-workspace="<tooling-workspace>"
+node scripts/audit-make-ai-assistant-project.mjs "<project-root>" --expected-package-version=0.4.11 --compiler-workspace="<tooling-workspace>"
 node scripts/verify-host-example.mjs "<consumer-workspace>" --compiler-workspace="<tooling-workspace>"
 ```
 
@@ -49,7 +49,7 @@ DOM 模拟不证明真实弹窗定位、原生交互、焦点/滚动几何或手
 
 ## 新项目默认合同
 
-在安装正式 0.4.10 的消费工作区执行：
+在安装正式 0.4.11 的消费工作区执行：
 
 ```bash
 node scripts/verify-agent-default-contract.mjs "<consumer-workspace>"

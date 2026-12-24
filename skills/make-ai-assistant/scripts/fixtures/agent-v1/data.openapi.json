@@ -77,7 +77,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "建立共享会话记录，不绑定单个 Agent，不启动 Task。"
+            "description": "建立共享会话记录，不绑定单个 Agent，不启动 Task。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           },
           "MakeService.GetResource": {
             "request": {
@@ -88,7 +93,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "读取会话及获准的有限关联数据。"
+            "description": "读取会话及获准的有限关联数据。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           },
           "MakeService.ListResources": {
             "request": {
@@ -99,7 +109,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "前端与业务后台共用，查询获权范围内会话。"
+            "description": "前端与业务后台共用，查询获权范围内会话。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           }
         },
         "requestBody": {
@@ -121,7 +136,8 @@
               }
             }
           }
-        }
+        },
+        "x-make-audience": "public"
       }
     },
     "/session/preference": {
@@ -177,7 +193,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "只更新当前用户与会话的关联，不修改共享标题。"
+            "description": "只更新当前用户与会话的关联，不修改共享标题。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           }
         },
         "requestBody": {
@@ -193,7 +214,8 @@
               }
             }
           }
-        }
+        },
+        "x-make-audience": "public"
       }
     },
     "/session/message": {
@@ -211,6 +233,20 @@
                 "MakeService.CreateResource",
                 "MakeService.GetResource",
                 "MakeService.ListResources"
+              ]
+            }
+          },
+          {
+            "name": "X-Make-Agent-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "客户端声明的能力，逗号分隔。消息创建时按发起端绑定到各任务，读取和订阅仅决定当前投影。未声明不具备交互能力。",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "examples": [
+                "control-gate-v1, plugin-package-v1, external-authorization-v1"
               ]
             }
           }
@@ -234,6 +270,11 @@
                   ]
                 }
               }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
+              }
             }
           },
           "default": {
@@ -243,6 +284,11 @@
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
+              }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
               }
             }
           }
@@ -257,7 +303,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "保存一份消息，并按 Agent recipients 登记独立受理目标；普通目标被接受为新任务后创建 Task。"
+            "description": "保存一份消息，并按 Agent recipients 登记独立受理目标；普通目标被接受为新任务后创建 Task。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           },
           "MakeService.GetResource": {
             "request": {
@@ -268,7 +319,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "读取一条消息以及按需的业务关联。"
+            "description": "读取一条消息以及按需的业务关联。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           },
           "MakeService.ListResources": {
             "request": {
@@ -279,7 +335,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "分页读取会话历史或指定任务的回复，可附带本页消息的本人反馈。"
+            "description": "分页读取会话历史或指定任务的回复，可附带本页消息的本人反馈。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           }
         },
         "requestBody": {
@@ -301,7 +362,8 @@
               }
             }
           }
-        }
+        },
+        "x-make-audience": "public"
       }
     },
     "/session/task": {
@@ -318,6 +380,20 @@
               "enum": [
                 "MakeService.GetResource",
                 "MakeService.ListResources"
+              ]
+            }
+          },
+          {
+            "name": "X-Make-Agent-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "客户端声明的能力，逗号分隔。消息创建时按发起端绑定到各任务，读取和订阅仅决定当前投影。未声明不具备交互能力。",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "examples": [
+                "control-gate-v1, plugin-package-v1, external-authorization-v1"
               ]
             }
           }
@@ -338,6 +414,11 @@
                   ]
                 }
               }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
+              }
             }
           },
           "default": {
@@ -347,6 +428,11 @@
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
+              }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
               }
             }
           }
@@ -361,7 +447,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "读取任务状态、结束原因和可选的初始触发消息。"
+            "description": "读取任务状态、结束原因和可选的初始触发消息。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           },
           "MakeService.ListResources": {
             "request": {
@@ -372,7 +463,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "按会话、Agent、状态等查询整轮任务。"
+            "description": "按会话、Agent、状态等查询整轮任务。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           }
         },
         "requestBody": {
@@ -391,7 +487,8 @@
               }
             }
           }
-        }
+        },
+        "x-make-audience": "public"
       }
     },
     "/session/task/stop": {
@@ -447,7 +544,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "保存停止请求；任务是否已停止以 Task 状态为准。"
+            "description": "保存停止请求；任务是否已停止以 Task 状态为准。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           }
         },
         "requestBody": {
@@ -463,7 +565,8 @@
               }
             }
           }
-        }
+        },
+        "x-make-audience": "public"
       }
     },
     "/session/task/steer": {
@@ -519,7 +622,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "查看已经归入任务的补充说明和处理状态。"
+            "description": "查看已经归入任务的补充说明和处理状态。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           }
         },
         "requestBody": {
@@ -535,7 +643,8 @@
               }
             }
           }
-        }
+        },
+        "x-make-audience": "public"
       }
     },
     "/session/run": {
@@ -595,7 +704,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "读取运行记录或获准公开题面；题面附带状态、回答资格和表单。"
+            "description": "读取运行记录或获准公开题面；题面附带状态、回答资格和表单。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           },
           "MakeService.ListResources": {
             "request": {
@@ -606,7 +720,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "查询调用概要或当前身份获准访问的人工交互。"
+            "description": "查询调用概要或当前身份获准访问的人工交互。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           }
         },
         "requestBody": {
@@ -625,7 +744,8 @@
               }
             }
           }
-        }
+        },
+        "x-make-audience": "public"
       }
     },
     "/session/run/answer": {
@@ -681,7 +801,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "向明确的人工询问提交答案，等待接受决定。"
+            "description": "向明确的人工询问提交答案，等待接受决定。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           }
         },
         "requestBody": {
@@ -697,7 +822,8 @@
               }
             }
           }
-        }
+        },
+        "x-make-audience": "public"
       }
     },
     "/session/request": {
@@ -753,7 +879,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "凭原请求编号读取保存回执和各目标最新决定；消息目标来自 Agent recipients，新任务被接受后返回 taskId。"
+            "description": "凭原请求编号读取保存回执和各目标最新决定；消息目标来自 Agent recipients，新任务被接受后返回 taskId。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           }
         },
         "requestBody": {
@@ -769,7 +900,8 @@
               }
             }
           }
-        }
+        },
+        "x-make-audience": "public"
       }
     },
     "/session/stream": {
@@ -825,6 +957,20 @@
               "minLength": 1,
               "maxLength": 16
             }
+          },
+          {
+            "name": "X-Make-Agent-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "客户端声明的能力，逗号分隔。消息创建时按发起端绑定到各任务，读取和订阅仅决定当前投影。未声明不具备交互能力。",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "examples": [
+                "control-gate-v1, plugin-package-v1, external-authorization-v1"
+              ]
+            }
           }
         ],
         "responses": {
@@ -839,6 +985,11 @@
                   "$ref": "events.schema.json"
                 }
               }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
+              }
             }
           },
           "default": {
@@ -849,9 +1000,17 @@
                   "$ref": "#/components/schemas/Error"
                 }
               }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
+              }
             }
           }
-        }
+        },
+        "x-make-audience": "public",
+        "x-make-mode": "sse",
+        "x-make-app-proxy": true
       }
     },
     "/content": {
@@ -907,7 +1066,12 @@
             },
             "successStatus": 200,
             "requestContentType": "multipart/form-data",
-            "description": "保存文件并返回内容引用，不自动发布或启动任务。"
+            "description": "保存文件并返回内容引用，不自动发布或启动任务。",
+            "x-make-audience": "public",
+            "mode": "multipart",
+            "x-make-maxRequestBytes": 8454144,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           }
         },
         "requestBody": {
@@ -923,7 +1087,8 @@
               }
             }
           }
-        }
+        },
+        "x-make-audience": "public"
       },
       "get": {
         "operationId": "content_get",
@@ -1019,7 +1184,10 @@
               }
             }
           }
-        }
+        },
+        "x-make-audience": "public",
+        "x-make-mode": "download",
+        "x-make-app-proxy": true
       }
     },
     "/session/message/feedback": {
@@ -1075,7 +1243,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "保存或修改本人对 Agent 回复的评价。"
+            "description": "保存或修改本人对 Agent 回复的评价。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           }
         },
         "requestBody": {
@@ -1091,7 +1264,8 @@
               }
             }
           }
-        }
+        },
+        "x-make-audience": "public"
       }
     },
     "/session/message/resume": {
@@ -1109,6 +1283,20 @@
                 "MakeService.CreateResource"
               ]
             }
+          },
+          {
+            "name": "X-Make-Agent-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "客户端声明的能力，逗号分隔。消息创建时按发起端绑定到各任务，读取和订阅仅决定当前投影。未声明不具备交互能力。",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "examples": [
+                "control-gate-v1, plugin-package-v1, external-authorization-v1"
+              ]
+            }
           }
         ],
         "responses": {
@@ -1124,6 +1312,11 @@
                   ]
                 }
               }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
+              }
             }
           },
           "default": {
@@ -1133,6 +1326,11 @@
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
+              }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
               }
             }
           }
@@ -1147,7 +1345,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "校验原用户当前登录并恢复原调用，不创建独立授权期限或解除未知写阻断。"
+            "description": "校验原用户当前登录并恢复原调用，不创建独立授权期限或解除未知写阻断。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           }
         },
         "requestBody": {
@@ -1163,7 +1366,8 @@
               }
             }
           }
-        }
+        },
+        "x-make-audience": "public"
       }
     },
     "/agent/input-capabilities": {
@@ -1215,7 +1419,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "按当前入口用途获权读取最小能力投影。"
+            "description": "按当前入口用途获权读取最小能力投影。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           }
         },
         "requestBody": {
@@ -1227,7 +1436,8 @@
               }
             }
           }
-        }
+        },
+        "x-make-audience": "public"
       }
     },
     "/session/message/queue": {
@@ -1279,7 +1489,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "按消息序号读取当前用户尚未开始的普通消息目标。"
+            "description": "按消息序号读取当前用户尚未开始的普通消息目标。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           }
         },
         "requestBody": {
@@ -1291,7 +1506,8 @@
               }
             }
           }
-        }
+        },
+        "x-make-audience": "public"
       }
     },
     "/session/message/cancel": {
@@ -1343,7 +1559,12 @@
             },
             "successStatus": 200,
             "requestContentType": "application/json",
-            "description": "仅取消尚未开始的原用户消息目标；已开始时拒绝，不隐式停止。"
+            "description": "仅取消尚未开始的原用户消息目标；已开始时拒绝，不隐式停止。",
+            "x-make-audience": "public",
+            "mode": "json",
+            "x-make-maxRequestBytes": 8388608,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           }
         },
         "requestBody": {
@@ -1354,6 +1575,102 @@
                 "$ref": "#/components/schemas/N23Request"
               }
             }
+          }
+        },
+        "x-make-audience": "public"
+      }
+    },
+    "/session/task/step": {
+      "post": {
+        "operationId": "sessionTaskStepResource",
+        "summary": "查询会话下获权任务的持久化执行步骤分段",
+        "x-make-audience": "public",
+        "parameters": [
+          {
+            "name": "X-Make-Target",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MakeService.ListResources"
+              ],
+              "minLength": 25,
+              "maxLength": 25
+            }
+          },
+          {
+            "name": "X-Make-Agent-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "客户端声明的能力，逗号分隔。消息创建时按发起端绑定到各任务，读取和订阅仅决定当前投影。未声明不具备交互能力。",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "examples": [
+                "control-gate-v1, plugin-package-v1, external-authorization-v1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskStepListRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "查询会话下获权任务的持久化执行步骤分段",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskStepListResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
+              }
+            }
+          },
+          "default": {
+            "description": "错误响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
+              }
+            }
+          }
+        },
+        "x-make-targets": {
+          "MakeService.ListResources": {
+            "request": {
+              "$ref": "#/components/schemas/TaskStepListRequest"
+            },
+            "response": {
+              "$ref": "#/components/schemas/TaskStepListResponse"
+            },
+            "successStatus": 200,
+            "mode": "json",
+            "requestContentType": "application/json",
+            "x-make-audience": "public",
+            "x-make-maxRequestBytes": 524288,
+            "x-make-maxResponseBytes": 8388608,
+            "x-make-app-proxy": true
           }
         }
       }
@@ -2285,7 +2602,7 @@
               },
               "delegatedPlugin": {
                 "$ref": "#/components/schemas/DelegatedPluginSummary",
-                "description": "通用加载工具（如 skill_load）实际委托读取的目标 Plugin 摘要。"
+                "description": "通用加载或文件读取工具（如 skill_load、plugin_skill_read_file）实际委托读取的目标 Plugin 摘要。"
               }
             },
             "additionalProperties": false
@@ -2530,7 +2847,7 @@
               },
               "delegatedPlugin": {
                 "$ref": "#/components/schemas/DelegatedPluginSummary",
-                "description": "通用加载工具（如 skill_load）实际委托读取的目标 Plugin 摘要。"
+                "description": "通用加载或文件读取工具（如 skill_load、plugin_skill_read_file）实际委托读取的目标 Plugin 摘要。"
               }
             },
             "additionalProperties": false
@@ -2940,6 +3257,7 @@
               "user_input",
               "outcome_confirmation",
               "authentication",
+              "external_authorization",
               "document_processing"
             ],
             "description": "运行中确实等待时的用户可见原因；其他时候省略，不授予重试权限。"
@@ -2954,7 +3272,14 @@
                 "type": "string",
                 "pattern": "^[A-Za-z0-9_.:-]+$",
                 "minLength": 1,
-                "description": "结束原因码，用于分类和查询。\n例：STEP_LIMIT_REACHED（执行步数达到上限）。"
+                "description": "结束原因码，用于分类和查询。\n例：STEP_LIMIT_REACHED（执行步数达到上限）。",
+                "examples": [
+                  "context_limit",
+                  "resource_access_denied",
+                  "webchat_control_gate_unsupported",
+                  "webchat_external_authorization_unsupported",
+                  "gate_capabilities_unknown"
+                ]
               },
               "msg": {
                 "type": "string",
@@ -3043,6 +3368,61 @@
             ],
             "additionalProperties": false,
             "description": "本 Task 固定采用的配置版本摘要。 不接受作为配置写入参数。"
+          },
+          "initiator": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "user"
+                ],
+                "description": "任务发起主体类型。"
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$",
+                "description": "任务发起人的 Make 组织用户 ID。"
+              }
+            },
+            "required": [
+              "type",
+              "id"
+            ],
+            "additionalProperties": false,
+            "description": "触发本任务的真实人类发起者（只读投影，不随读取者变化）。"
+          },
+          "executionPrincipal": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "user",
+                  "agent"
+                ],
+                "description": "执行主体类型：user 表示以发起用户身份执行，agent 表示以固定 Agent 成员身份执行。"
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$",
+                "description": "本任务实际业务执行主体的 Make 组织用户或 Agent 成员 ID。"
+              }
+            },
+            "required": [
+              "type",
+              "id"
+            ],
+            "additionalProperties": false,
+            "description": "本任务固定采用的业务执行主体（只读投影，创建时固化，不随后续渠道配置切换改变）。"
+          },
+          "invocationMode": {
+            "type": "string",
+            "enum": [
+              "message_requester",
+              "fixed_agent_member"
+            ],
+            "description": "渠道任务固定采用的调用方式（只读投影，仅渠道任务返回）：message_requester 表示以消息发起者身份调用，fixed_agent_member 表示以固定 Agent 成员身份调用。"
           }
         },
         "required": [
@@ -3296,7 +3676,8 @@
           "reason",
           "canResume"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "初代登录恢复动作；外部连接器与配置授权统一由 Control Gate 承载。"
       },
       "MessageRequiredAction": {
         "type": "object",
@@ -3900,6 +4281,7 @@
               "user_input",
               "outcome_confirmation",
               "authentication",
+              "external_authorization",
               "document_processing"
             ],
             "description": "运行中确实等待时的用户可见原因；其他时候省略，不授予重试权限。"
@@ -3914,7 +4296,14 @@
                 "type": "string",
                 "pattern": "^[A-Za-z0-9_.:-]+$",
                 "minLength": 1,
-                "description": "结束原因码，用于分类和查询。\n例：STEP_LIMIT_REACHED（执行步数达到上限）。"
+                "description": "结束原因码，用于分类和查询。\n例：STEP_LIMIT_REACHED（执行步数达到上限）。",
+                "examples": [
+                  "context_limit",
+                  "resource_access_denied",
+                  "webchat_control_gate_unsupported",
+                  "webchat_external_authorization_unsupported",
+                  "gate_capabilities_unknown"
+                ]
               },
               "msg": {
                 "type": "string",
@@ -4021,11 +4410,66 @@
                   "$ref": "#/components/schemas/PluginLoadReceipt"
                 },
                 "maxItems": 128,
-                "description": "本 Task 真实记录的 Plugin 加载回执（含宿主显式预加载与模型工具委托读取）；仅在 N08 expand 包含 pluginLoads 时查询返回，N09 列表接口绝不逐行查询。"
+                "description": "本 Task 真实记录的 Plugin 加载与文件读取回执（含宿主显式预加载与模型工具委托读取）；仅在 N08 expand 包含 pluginLoads 时查询返回，N09 列表接口绝不逐行查询。"
               }
             },
             "required": [],
             "additionalProperties": true
+          },
+          "initiator": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "user"
+                ],
+                "description": "任务发起主体类型。"
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$",
+                "description": "任务发起人的 Make 组织用户 ID。"
+              }
+            },
+            "required": [
+              "type",
+              "id"
+            ],
+            "additionalProperties": false,
+            "description": "触发本任务的真实人类发起者（只读投影，不随读取者变化）。"
+          },
+          "executionPrincipal": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "user",
+                  "agent"
+                ],
+                "description": "执行主体类型：user 表示以发起用户身份执行，agent 表示以固定 Agent 成员身份执行。"
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$",
+                "description": "本任务实际业务执行主体的 Make 组织用户或 Agent 成员 ID。"
+              }
+            },
+            "required": [
+              "type",
+              "id"
+            ],
+            "additionalProperties": false,
+            "description": "本任务固定采用的业务执行主体（只读投影，创建时固化，不随后续渠道配置切换改变）。"
+          },
+          "invocationMode": {
+            "type": "string",
+            "enum": [
+              "message_requester",
+              "fixed_agent_member"
+            ],
+            "description": "渠道任务固定采用的调用方式（只读投影，仅渠道任务返回）：message_requester 表示以消息发起者身份调用，fixed_agent_member 表示以固定 Agent 成员身份调用。"
           }
         },
         "required": [
@@ -4228,7 +4672,7 @@
               },
               "delegatedPlugin": {
                 "$ref": "#/components/schemas/DelegatedPluginSummary",
-                "description": "通用加载工具（如 skill_load）实际委托读取的目标 Plugin 摘要。"
+                "description": "通用加载或文件读取工具（如 skill_load、plugin_skill_read_file）实际委托读取的目标 Plugin 摘要。"
               }
             },
             "additionalProperties": false
@@ -4479,7 +4923,7 @@
               },
               "delegatedPlugin": {
                 "$ref": "#/components/schemas/DelegatedPluginSummary",
-                "description": "通用加载工具（如 skill_load）实际委托读取的目标 Plugin 摘要。"
+                "description": "通用加载或文件读取工具（如 skill_load、plugin_skill_read_file）实际委托读取的目标 Plugin 摘要。"
               }
             },
             "additionalProperties": false
@@ -6484,7 +6928,7 @@
         "properties": {
           "isMultiModal": {
             "type": "boolean",
-            "description": "所选模型当前是否声明多模态能力；false 时客户端隐藏上传入口。"
+            "description": "仅表示模型原生多模态能力。原生格式按该标志、inputKinds 和 supportedContentTypes 判断。即使为 false，仍须合并 documentContentTypes 与 workspaceContentTypes，按有效格式和大小限额展示上传入口。能力未知或无获权格式时隐藏入口。"
           },
           "maxFileBytes": {
             "type": "integer",
@@ -6522,7 +6966,15 @@
               "type": "string"
             },
             "uniqueItems": true,
-            "description": "MIME types supported by the enabled document-processing plugin, independently of model-native media. Omitted when unavailable."
+            "description": "已启用的内置文档插件支持的 MIME，与模型原生多模态能力独立；缺省表示未启用。"
+          },
+          "workspaceContentTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true,
+            "description": "已启用的平台代码工作区接受的非多模态辅助文件 MIME，与模型原生多模态和 documentContentTypes 独立；缺省表示未启用。"
           },
           "mentionablePlugins": {
             "type": "array",
@@ -6978,7 +7430,7 @@
           "loadedAt"
         ],
         "additionalProperties": false,
-        "description": "真实发生的 Plugin 加载回执；区分用户显式引用预加载与模型工具委托调用。"
+        "description": "真实发生的 Plugin 加载与包文件读取回执；区分用户显式引用预加载与模型工具委托调用。"
       },
       "DelegatedPluginSummary": {
         "type": "object",
@@ -7018,6 +7470,174 @@
         ],
         "additionalProperties": false,
         "description": "工具调用实际委托读取或执行的目标 Plugin 结构化摘要。"
+      },
+      "TaskStepItem": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "status": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "durationMs": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "TaskStepSegment": {
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "runId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "afterGateId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "anchorMessageId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "startedAt": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "endedAt": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "durationMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskStepItem"
+            },
+            "maxItems": 256
+          }
+        },
+        "required": [
+          "taskId",
+          "generation",
+          "runId",
+          "state",
+          "steps"
+        ],
+        "additionalProperties": false
+      },
+      "TaskStepListRequest": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "pattern": "^session_[0-9a-f]{12}7[0-9a-f]{3}[89ab][0-9a-f]{15}$",
+            "minLength": 40,
+            "maxLength": 40
+          },
+          "taskId": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{12}7[0-9a-f]{3}[89ab][0-9a-f]{15}$",
+            "minLength": 37,
+            "maxLength": 37
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "sessionId"
+        ],
+        "additionalProperties": false
+      },
+      "TaskStepListResult": {
+        "type": "object",
+        "properties": {
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskStepSegment"
+            },
+            "maxItems": 100
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "segments"
+        ],
+        "additionalProperties": false
+      },
+      "TaskStepListResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "const": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "供人阅读的结果说明；客户端按 code 和 reason 判断分支。",
+            "minLength": 0,
+            "maxLength": 4096
+          },
+          "data": {
+            "$ref": "#/components/schemas/TaskStepListResult",
+            "description": "当前会话获权任务的持久化执行步骤分段列表。"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "maxProperties": 3
       }
     },
     "securitySchemes": {
@@ -7025,6 +7645,30 @@
         "type": "http",
         "scheme": "bearer"
       }
+    },
+    "headers": {
+      "EffectiveCapabilities": {
+        "description": "协商出非空能力集合时回显生效的能力。未声明或无能力生效时省略。协商后的业务错误保留回显，协商前拒绝的请求不保证返回。",
+        "schema": {
+          "type": "string"
+        }
+      }
     }
+  },
+  "x-make-task-capabilities": {
+    "header": "X-Make-Agent-Capabilities",
+    "bindOn": {
+      "method": "POST",
+      "path": "/session/message",
+      "target": "MakeService.CreateResource"
+    },
+    "webGate": [
+      "control-gate-v1"
+    ],
+    "webExternalAuthorization": [
+      "control-gate-v1",
+      "external-authorization-v1"
+    ],
+    "readOnlyProjection": true
   }
 }

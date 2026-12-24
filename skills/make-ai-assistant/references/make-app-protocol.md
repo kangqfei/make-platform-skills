@@ -1,6 +1,6 @@
 # Agent Public API v1 与 Service 边界
 
-核对来源：[接口总览](https://make-agent-design-1183132516685447241.make.qfei.cn/api-reference/overview)、正式包 0.4.10 的 `/agent` 生成类型和校验器。新项目的包固定合同源为 `agent-design/docs/contracts/public` 提交 `af43382e79f68efac0570ed343284c570b504118`。存量项目按其锁定制品校验，请求和响应以相应制品的公开合同为准。
+核对来源：[接口总览](https://make-agent-design-1183132516685447241.make.qfei.cn/api-reference/overview)、正式包 0.4.11 的 `/agent` 生成类型和校验器。新项目的包固定合同源为 `agent-design/docs/contracts` 提交 `c727710f36291a45dd3ce9d9be3d5c9ef39f662c`。存量项目按其锁定制品校验，请求和响应以相应制品的公开合同为准。
 
 ## 路径与操作
 
@@ -11,7 +11,7 @@ Service 使用现有可信 Gateway origin：
 
 origin 只来自可信部署配置（既有 MAKE_API_BASE_URL/MAKE_SERVER_URL 等），必须是 HTTP(S) origin，禁止用户信息、path、query、fragment。受信内部 HTTP Gateway 可用；不新增 Agent 专用域名/Token，不接受浏览器指定上游。保留项目既有 auth、Scope 与转发头 helper。
 
-[机器可读操作清单](service-operations.json) 是 23 个数据面操作及 Agent Get/List 的 25 项组合。POST 在资源路径上用 `X-Make-Target: MakeService.<Action>` 区分，不能只按 URL 放行所有动作。
+[机器可读操作清单](service-operations.json) 限定 33 个 POST 组合和 2 个 GET。POST 在资源路径上用 `X-Make-Target: MakeService.<Action>` 区分，不能只按 URL 放行所有动作。
 
 | POST 路径（相对版本前缀） | 允许的 Action |
 | --- | --- |
@@ -25,6 +25,14 @@ origin 只来自可信部署配置（既有 MAKE_API_BASE_URL/MAKE_SERVER_URL �
 | /session/message/resume | CreateResource |
 | /session/message/feedback | UpdateResource |
 | /session/task | GetResource、ListResources |
+| /session/task/step | ListResources |
+| /control-gate | ListResources、GetResource |
+| /control-gate/decision | CreateResource |
+| /control-gate/rollback | CreateResource |
+| /control-gate/challenge | CreateResource、StatusResource |
+| /control-gate/challenge/response | CreateResource |
+| /oauth/launch | CreateResource |
+| /oauth/complete | CreateResource |
 | /session/task/stop | CreateResource |
 | /session/task/steer | ListResources |
 | /session/run | GetResource、ListResources |
@@ -38,7 +46,7 @@ origin 只来自可信部署配置（既有 MAKE_API_BASE_URL/MAKE_SERVER_URL �
 
 Service 从部署配置读取 appKey，不信任 body/query 覆盖。按精确 method/path/action allowlist 处理后，复用同版本公开 `assertAgentRequest(operation,input)` 校验请求；操作名形如 `session.message.CreateResource`（斜杠转点），不是重新实现 SDK DTO。
 
-JSON 校验先作用于原始请求，再检查 App 范围并重建允许的常量 filter；不能先裁剪或规范化再校验，以免吞掉合同禁止的顶层或嵌套字段。保留实际版本的公开校验器允许的扩展。例如 0.4.10 的消息创建可以带 `recipients[].pluginReferences`，它仍走原消息操作和 App 鉴权。任务恢复可在现有 `/session/task` 的 `GetResource` 请求中使用 `expand: ["frozenPlugins", "pluginLoads"]`，对应信息随 Task 详情返回。
+JSON 校验先作用于原始请求，再检查 App 范围并重建允许的常量 filter；不能先裁剪或规范化再校验，以免吞掉合同禁止的顶层或嵌套字段。保留实际版本的公开校验器允许的扩展。例如 0.4.11 的消息创建可以带 `recipients[].pluginReferences`，它仍走原消息操作和 App 鉴权。任务恢复可在现有 `/session/task` 的 `GetResource` 请求中使用 `expand: ["frozenPlugins", "pluginLoads"]`，对应信息随 Task 详情返回。
 
 multipart 例外：`assertAgentRequest("content.CreateResource", metadata)` 只接收 `{requestId,fileName?,mediaType?}`，不传二进制 file 或 file 占位字符串；这个公开校验器已经移除了 multipart 的 file 字段。Service 另行验证恰好一个 file、大小、字段数量与重复项，再以 FormData 转发。不能套用生成类型里的 `N17Request.file:string`，也不必借用无关 Request 查询来校验 upload requestId。
 
@@ -46,7 +54,7 @@ Agent List 的部署范围不能靠括号拼接未经解析的 CEL 文本保证�
 
 所有 POST（包括读取类 POST）要求恰好一个合法同源 HTTP(S) Origin，与实际 App Host 对比，拒绝缺失、重复或跨源值；不能信任浏览器的 X-Forwarded-Host。preview 在验证浏览器 App origin 后，才采用 Service 的预览凭据与可信上游 origin；published 保留经验证的 App origin。认证、Trace、转发 Host/Proto 和断开取消复用共享 helper。
 
-query 用 Map 或无原型对象累积并逐项拒绝重复/未知键，包括 `__proto__`、`constructor`；不能先赋给普通对象后依赖 Object.entries 校验，避免原型 setter 吞键。拒绝无效编码和错误 Content-Type。JSON 请求/响应当前边界 8 MiB；multipart 单文件上限复用 `AGENT_UPLOAD_LIMIT`，限制字段与开销。若用 multer，必须用真实 SDK 四段 requestId/fileName/mediaType/file 验证限制：已验证 files=1、fields=3、parts=5 可接收，parts=4 会误拒绝；这是该解析器配置证据，不把阈值当成通用协议常量。GET stream 允许 `sessionId,after,streamDeltas` 与 Last-Event-ID，持久位置是十进制字符串，不转 Number、不与列表 cursor 混用。GET content 使用 `contentId,mode,viaType,viaId,viaView`，校验公开 DTO，不接受任意下载 URL。POST 不额外接受 query。
+query 用 Map 或无原型对象累积并逐项拒绝重复/未知键，包括 `__proto__`、`constructor`；不能先赋给普通对象后依赖 Object.entries 校验，避免原型 setter 吞键。拒绝无效编码和错误 Content-Type。按清单限制 JSON 请求及响应字节数，例如控制卡请求上限 512 KiB，响应 8 MiB；multipart 单文件上限复用 `AGENT_UPLOAD_LIMIT`，限制字段与开销。若用 multer，必须用真实 SDK 四段 requestId/fileName/mediaType/file 验证限制：已验证 files=1、fields=3、parts=5 可接收，parts=4 会误拒绝；这是该解析器配置证据，不把阈值当成通用协议常量。GET stream 允许 `sessionId,after,streamDeltas` 与 Last-Event-ID，持久位置是十进制字符串，不转 Number、不与列表 cursor 混用。GET content 使用 `contentId,mode,viaType,viaId,viaView`，校验公开 DTO，不接受任意下载 URL。POST 不额外接受 query。
 
 ## 响应
 
@@ -57,3 +65,15 @@ JSON 为 `{code,msg,data,pagination?}`；成功 code 为数字 200。HTTP 状态
 GET stream 是 `text/event-stream`，GET content download 是字节；保留 Content-Type、Content-Disposition、Cache-Control、Retry-After、X-Request-ID、WWW-Authenticate 等需要的响应头，移除逐跳头。SSE 禁缓冲、禁代理转换，及时 flush；开始响应后遇错关闭流，不追加 JSON。下游断开取消上游并释放资源。
 
 本协议不要求旧私有 API 的版本响应头、分片上传或 responses 路由。不要为旧错误结构在宿主增加兼容层。
+
+## 代理清单校验
+
+在 Skill 根目录运行 `node scripts/check-service-operations.mjs`，检查四个合同文件摘要、来源、操作、大小限制和透传头。加 `--print` 从随包合同的 `x-make-app-proxy: true` 重新生成清单。也可传入 Service 导出的同格式 JSON 路径逐项比较。清单不证明运行时路由，仍需逐项执行真实 handler。使用 `actions` 按操作限制请求与响应，`capabilityHeader` 表示合同声明了能力协商。列表、详情和 SSE 只影响读取投影，只有消息创建绑定任务能力。
+
+- 按 method、精确路径、唯一 X-Make-Target 三者匹配，重建合同指定的目标头。保留上文 multipart 省略目标头的例外。浏览器 GET launch、callback 留给既定受信跳转与回调入口。App 代理拒绝 GET OAuth、其他 OAuth 路径、重复或不匹配的动作，禁止通配和平台管理接口。
+- 逐项走当前 App 登录态、同源校验、应用归属和同版 SDK 请求校验。服务端核对当前用户与目标会话、任务、控制卡的关系。回跳后由 SDK 获权回查，不能把回跳或授权完成当作业务成功。沿用上文两种环境的可信上游和公开错误边界。
+- UI → Service → Gateway 对 JSON、上传、下载和 SSE 保留 SDK 实际发送的 X-Make-Agent-Capabilities。SDK 当前默认声明 control-gate-v1、plugin-package-v1、external-authorization-v1。允许 SDK 按合同覆盖，未带该头时代理不补发。校验单值头及列表格式，拒绝重复头。响应保留实际返回的能力头、Retry-After、X-Request-ID、Content-Type、Content-Disposition、Cache-Control 和 WWW-Authenticate。清单的 headers 是需专项核验的透传项，认证和追踪仍走共享 helper。
+- N24 使用 sessionId、可选 taskId、size 和 cursor。逐页保留 data.segments 与 nextCursor。按 taskId、generation、runId 区分分段，保留 afterGateId、anchorMessageId 和 steps。切会话或改变筛选时重新分页。cursor 为不透明值，不能作 SSE 序号。重复游标、缺页或失败须可见，不能把未取完的记录当完整结果。
+- 断流后由 SDK 从已消费的持久位置续订。代理透传同一十进制字符串的 after 和 Last-Event-ID，拒绝重复头和冲突位置，禁止转成 Number。保留未知扩展帧供 SDK 跳过，心跳、临时 delta、授权回跳及步骤分页都不得推进持久位置。保留 Retry-After，已开始 SSE 的响应断开时关闭流并取消上游。宿主不得二次重连或重放未知结果的写入。
+
+隔离验收分别抓取本地预览与已发布 Beta 的真实请求。验证 35 项允许组合、未授权用户与跨 App 拒绝、缺能力头的旧客户端、两标签独立协商、控制卡决定与回跳、N24 多页、断流续订、未知事件、超出安全整数的持久位置、429、错误返回和同名多件逐个 multipart 上传下载。记录版本、请求 ID 和断言结果，禁止记录授权材料。
