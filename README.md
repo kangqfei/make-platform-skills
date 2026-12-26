@@ -426,7 +426,7 @@ npx skills update make-app-sort
 - 页面位置交给 `makeui`，CanvasTable 表头菜单机制交给 `canvas-table-integration`，Service 路由和 Make adapter 交给 `make-app-service`
 
 ### make-ai-assistant
-指导新建 Make App 在 UI 与消费 SDK 的 Service 中精确锁定正式 `@qfei-design/make-ai-assistant@0.4.11`，存量项目按各自锁文件接入。Service 代理只允许 33 个 POST 组合和 3 个 GET。按锁定 SDK 验证会话流和运行流，使用运行流须先确认制品支持 `stream.subscribeRun`。
+指导新建 Make App 在 UI 与消费 SDK 的 Service 中精确锁定正式 `@qfei-design/make-ai-assistant@0.4.10`，存量项目按各自锁文件接入。Service 代理只允许 33 个 POST 组合和 3 个 GET。正式包支持其中 25 项。控制卡、授权、步骤与运行流需另选经核验的候选制品，在隔离环境验证全部 36 项。
 
 ```bash
 makecli skills update

@@ -97,7 +97,7 @@ Generated or refactored Make App Service code should provide these capabilities 
 - public health/config: `/api/health`, `/api/config` for published UI access; `/health` may exist as local or k8s-probe compatibility
 - runtime schema: `/api/make/app/schema`, `/api/make/app/entities/:entityKey/fields`
 - default single-app permissions: `/api/make/app/principal/permission` through `make-app-permission`
-- Agent routes when requested: use `make-ai-assistant/references/service-operations.json` for 33 POST combinations and 3 GET routes. Keep `/session/stream` (after) and `/session/run-stream` (sessionId, runId, after_seq) separate. Preserve Last-Event-ID, flush SSE incrementally and cancel upstream on disconnect. Allowlist method/path/X-Make-Target together; exclude unlisted management and OAuth routes. Standard App entry uses restricted webchat List only, without an extra management Get.
+- Agent routes when requested: use `make-ai-assistant/references/service-operations.json` for 33 POST combinations and 3 GET routes. Reject combinations unsupported by the pinned SDK before forwarding. Keep `/session/stream` (after) and `/session/run-stream` (sessionId, runId, after_seq) separate. Preserve Last-Event-ID, flush SSE incrementally and cancel upstream on disconnect. Allowlist method/path/X-Make-Target together; exclude unlisted management and OAuth routes. Standard App entry uses restricted webchat List only, without an extra management Get.
 - records: list, get, create, update, delete, cell update
 - record actions when the list is writable: row-write permission precheck and one-request batch field update through `make-app-actions`
 - current-user Entity Preset: get and sparse filter/sort update when filtering or sorting is enabled
@@ -196,6 +196,6 @@ Lookup relation update routes are optional and should be generated only when the
 - With `make-app-filter`: this skill implements and tests Preset/records routes and Make adapters; `make-app-filter` owns package filter behavior, hydration, and save timing.
 - With `make-app-group`: this skill implements and tests Preset group, record-groups, records groupFilter, and Make adapters; `make-app-group` owns groupable rules, groupFilter composition, grouped data timing, and CanvasTable grouped-flow coordination.
 - With `make-app-actions`: this skill implements and tests `record-write-permission`, `records/bulk`, strict target parsing, Make adapters, and error mapping; `make-app-actions` owns selection intent, action timing, permission-key choice, frozen snapshots, and UI feedback.
-- With `make-ai-assistant`: implement the 36 App route/action combinations, proxy configuration, public request validation, safe logs/errors and executable route tests; the AI Skill/package owns discovery, Agent DTOs, state, stream and attachment semantics.
+- With `make-ai-assistant`: treat the 36 App route/action combinations as an upper bound. Implement proxy configuration, public request validation, safe logs/errors and executable route tests. The AI Skill/package owns discovery, Agent DTOs, state, stream and attachment semantics.
 - With `make-app-auth`: this skill may preserve Service-fronted app route shape, but auth proxy and session behavior stay in auth.
 - With `make-app-runtime`: this skill writes Service source and tests; runtime build/start/port checks stay in runtime.

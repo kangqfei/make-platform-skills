@@ -3,23 +3,48 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import path from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
+import { selectDistribution, verifiedEntry } from './agent-distribution.mjs';
+import { baseRequests, extensionRequests } from './agent-request-samples.mjs';
+import { verifyOperations, resolveOperation } from './check-service-operations.mjs';
 
 const [workspace, ...extra] = process.argv.slice(2);
-// A source build can share the published version string. Never infer the
-// expected wire contract from the request being tested or the package version.
-const runStream = extra.length === 1 && extra[0] === '--run-stream';
-assert.ok(workspace && (extra.length === 0 || runStream),
-  'usage: node verify-agent-default-contract.mjs <consumer-workspace> [--run-stream]');
-
-const require = createRequire(path.resolve(workspace, '__agent_default_verify__.cjs'));
+assert.ok(workspace, 'expected a consumer workspace');
+const profile = selectDistribution(extra);
+const { runStream } = profile;
 const { AgentSessionController, createAgentClient, assertAgentRequest, assertAgentResponse } = await import(
-  pathToFileURL(require.resolve('@qfei-design/make-ai-assistant/agent')).href
+  pathToFileURL(verifiedEntry(workspace, profile)).href
 );
+const manifest = JSON.parse(readFileSync(
+  new URL('../references/service-operations.json', import.meta.url), 'utf8',
+));
+verifyOperations(manifest);
+
+test('public request validator matches the selected distribution across all 36 operations', () => {
+  const samples = { ...baseRequests, ...extensionRequests };
+  const operations = manifest.actions.map(({ path, method, target }) =>
+    path.slice(1).replaceAll('/', '.') + '.' + (method === 'GET' ? 'GetResource' : target.split('.')[1]));
+  assert.equal(operations.length, 36);
+  assert.equal(Object.keys(baseRequests).length, 25);
+  assert.deepEqual(Object.keys(samples).sort(), operations.sort());
+  const create = 'session.message.CreateResource';
+  const attached = { ...baseRequests[create], clientMsgId: 'sample', idempotentAttach: true };
+  if (runStream) assertAgentRequest(create, attached);
+  else assert.throws(() => assertAgentRequest(create, attached), { code: 'AI_INVALID_ARGUMENT' });
+  assert.throws(() => assertAgentRequest(create, { ...attached, idempotentAttach: 'yes' }),
+    { code: 'AI_INVALID_ARGUMENT' });
+  for (const [operation, input] of Object.entries(samples)) {
+    const invalid = { code: 'AI_INVALID_ARGUMENT' };
+    if (runStream || Object.hasOwn(baseRequests, operation)) {
+      assertAgentRequest(operation, input);
+      assert.throws(() => assertAgentRequest(operation, { ...input, unexpectedProperty: true }), invalid, operation);
+    } else {
+      assert.throws(() => assertAgentRequest(operation, input), invalid, operation);
+    }
+  }
+});
 
 const id = (resource) => resource + '_01a161562d0078558a5e0982108b1aa4';
 const sessionId = id('session');
@@ -83,7 +108,10 @@ function makeGateway({ runningTask, rejectDetail = false } = {}) {
         assert.ok(request.path.startsWith(prefix + '/'), request.path);
         const resource = request.path.slice(prefix.length).split('?')[0];
         const headers = new Headers(request.headers);
-        assert.equal(headers.get('X-Make-Agent-Capabilities'),'control-gate-v1, plugin-package-v1, external-authorization-v1');
+        const expected = runStream ? 'control-gate-v1, plugin-package-v1, external-authorization-v1' : null;
+        // Optional calls can recover from transport errors. Retain any mismatch for the outer assertion.
+        if (headers.get('X-Make-Agent-Capabilities') !== expected) unexpected.push({ resource, header: 'capabilities' });
+        assert.equal(headers.get('X-Make-Agent-Capabilities'), expected);
         if (resource === '/session/stream') {
           assert.equal(headers.get('Last-Event-ID'), new URL(request.path,'https://fixture.invalid').searchParams.get('after'));
           assert.equal(request.method, 'GET');
@@ -105,6 +133,7 @@ function makeGateway({ runningTask, rejectDetail = false } = {}) {
           case '/session MakeService.GetResource':
             return json({ session, asOf: '7' });
           case '/control-gate MakeService.ListResources':
+            if (!runStream) unexpected.push({ resource, action });
             return json({items:[]});
           case '/session/task/step MakeService.ListResources':
             cursors.push(body.cursor);
@@ -186,6 +215,7 @@ test('default SDK sends ordinary messages without adding unselected Skill refere
 }, async () => {
   const { client, controller, sent, unexpected } = makeGateway();
   try {
+    assert.equal(typeof client.stream.subscribeRun, runStream ? 'function' : 'undefined');
     assert.equal((await controller.send(text)).message.id, messageId);
     assert.equal((await controller.send(text, undefined, [{ pluginKey: 'SampleTool' }]))
       .message.id, messageId);
@@ -225,7 +255,7 @@ for (const rejectDetail of [false, true]) {
       await setImmediate();
       const snapshot = controller.getSnapshot();
       assert.deepEqual(expansions, [taskExpansion]);
-      assert.deepEqual(cursors,[undefined,'page-two']);
+      assert.deepEqual(cursors, runStream ? [undefined, 'page-two'] : []);
       assert.deepEqual(sent, []);
       assert.deepEqual(unexpected, []);
       assert.equal(snapshot.state.sessionId, sessionId);
@@ -244,11 +274,6 @@ if (runStream) {
   test('run stream uses the App GET route, resumes once and cancels the reader', {
     timeout: 10000,
   }, async () => {
-    const { resolveOperation, verifyOperations } = await import('./check-service-operations.mjs');
-    const manifest = JSON.parse(readFileSync(
-      new URL('../references/service-operations.json', import.meta.url), 'utf8',
-    ));
-    verifyOperations(manifest);
     const runId = id('run');
     const operation = 'session.run-stream.GetResource';
     const query = { sessionId, runId, after_seq: '0' };

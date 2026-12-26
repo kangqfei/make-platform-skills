@@ -9,7 +9,7 @@ App 保留既有编译器和构建命令。审计及文档示例按能力依次�
 项目可使用现有包管理器，仅为开发工具安装正式兼容包并核对实际解析结果；不替换主编译器、不增加生产依赖。也可使用精确版本别名 `typescript-compiler-api: npm:typescript@6.0.3`，或显式提供已有工具工作区：
 
 ```bash
-node scripts/audit-make-ai-assistant-project.mjs "<project-root>" --expected-package-version=0.4.11 --compiler-workspace="<tooling-workspace>"
+node scripts/audit-make-ai-assistant-project.mjs "<project-root>" --expected-package-version=0.4.10 --compiler-workspace="<tooling-workspace>"
 node scripts/verify-host-example.mjs "<consumer-workspace>" --compiler-workspace="<tooling-workspace>"
 ```
 
@@ -49,7 +49,7 @@ DOM 模拟不证明真实弹窗定位、原生交互、焦点/滚动几何或手
 
 ## 新项目默认合同
 
-在安装正式 0.4.11 的消费工作区执行：
+安装正式 0.4.10 后，从本 Skill 根目录执行与公开 CI 相同的命令。检查发布包的版本与文件摘要，验证 25 项合法请求及其额外字段拒绝，另验证 11 项扩展请求被拒绝。
 
 ```bash
 node scripts/verify-agent-default-contract.mjs "<consumer-workspace>"
@@ -63,10 +63,20 @@ node scripts/verify-agent-default-contract.mjs "<consumer-workspace>"
 
 ## 运行流制品联验
 
-使用明确支持运行流的候选制品时，从本 Skill 根目录执行以下命令。保留同目录的操作清单、合同夹具和检查脚本。
+公开 CI 从固定公开合同离线重建 33 个 POST 组合和 3 个 GET，另用公开 npm 正式包验证实际能力。离线清单通过不能代替候选实包检查。
+
+测试通道显式选择获准的 beta 精确版本。先从独立发布记录核对版本和压缩包 SHA-256，再在隔离工作区用该压缩包安装。UI 和 Service 分别运行下列命令，使用同一份获准摘要，禁止从待测文件自动生成预期值。本地构建只能作为候选功能证据，不能据此认定 beta 或正式发布。
+
+```bash
+node scripts/verify-agent-default-contract.mjs "<candidate-workspace>" --run-stream "$EXACT_VERSION" "$ABSOLUTE_TGZ" "$APPROVED_SHA256"
+```
+
+命令在导入前检查压缩包 SHA-256、包名、精确版本与已安装文件树。该模式逐项验证 36 项合法请求和额外字段拒绝，检查能力头和步骤翻页。要求普通发送和显式引用都携带 clientMsgId 与 idempotentAttach，逐项核验运行流的路径、查询、Last-Event-ID、断流去重、终态和取消。缺证或失败时保留非零退出码，禁止自动切回正式模式。模拟传输通过后，仍需对实际 Service 分别测首帧、断流和上游取消。
+
+正式发布 0.4.11 后，先从公开 registry 独立核验 tarball 与 dist.integrity，复用候选命令对正式字节执行完整检查。再同步更新 `agent-distribution.mjs` 中的发布版本和文件树摘要、CI 精确版本及接入文档。文件树按包内相对路径排序，使用正斜线。对每个文件取 SHA-256，计算紧凑 JSON 数组 `[[路径, 摘要], ...]` 的 UTF-8 字节 SHA-256，排除安装生成的 node_modules。切换后公开 CI 必须在同一步精确安装正式 0.4.11 并执行下列命令，核验 36 项、消息身份与运行流。存量锁定版本仍独立验证。
 
 ```bash
 node scripts/verify-agent-default-contract.mjs "<consumer-workspace>" --run-stream
 ```
 
-该模式要求普通发送和显式引用都携带 clientMsgId 与 idempotentAttach，逐项核验运行流的路径、查询、Last-Event-ID、断流去重、终态和取消。未指定该参数时仍按原正式包请求体做完整断言。选择模式以待验合同为准，不根据测试结果切换。模拟传输通过后，仍需对实际 Service 分别测首帧、断流和上游取消。
+单独的 `--run-stream` 仅适用于已切换并核准文件树的正式 0.4.11。在此之前会拒绝。候选联验始终使用前述三项制品参数。即使省略标志，已核准的正式 0.4.11 也不能降级到旧合同。

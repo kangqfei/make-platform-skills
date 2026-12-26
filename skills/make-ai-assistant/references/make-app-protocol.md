@@ -46,7 +46,7 @@ origin 只来自可信部署配置（既有 MAKE_API_BASE_URL/MAKE_SERVER_URL �
 
 Service 从部署配置读取 appKey，不信任 body/query 覆盖。按精确 method/path/action allowlist 处理后，复用同版本公开 `assertAgentRequest(operation,input)` 校验请求；操作名形如 `session.message.CreateResource`（斜杠转点），不是重新实现 SDK DTO。
 
-JSON 校验先作用于原始请求，再检查 App 范围并重建允许的常量 filter；不能先裁剪或规范化再校验，以免吞掉合同禁止的顶层或嵌套字段。保留实际版本的公开校验器允许的扩展。例如 0.4.11 的消息创建可以带 `recipients[].pluginReferences`，它仍走原消息操作和 App 鉴权。任务恢复可在现有 `/session/task` 的 `GetResource` 请求中使用 `expand: ["frozenPlugins", "pluginLoads"]`，对应信息随 Task 详情返回。
+JSON 校验先作用于原始请求，再检查 App 范围并重建允许的常量 filter；不能先裁剪或规范化再校验，以免吞掉合同禁止的顶层或嵌套字段。保留实际版本的公开校验器允许的扩展。例如 0.4.10 的消息创建可以带 `recipients[].pluginReferences`，它仍走原消息操作和 App 鉴权。任务恢复可在现有 `/session/task` 的 `GetResource` 请求中使用 `expand: ["frozenPlugins", "pluginLoads"]`，对应信息随 Task 详情返回。
 
 multipart 例外：`assertAgentRequest("content.CreateResource", metadata)` 只接收 `{requestId,fileName?,mediaType?}`，不传二进制 file 或 file 占位字符串；这个公开校验器已经移除了 multipart 的 file 字段。Service 另行验证恰好一个 file、大小、字段数量与重复项，再以 FormData 转发。不能套用生成类型里的 `N17Request.file:string`，也不必借用无关 Request 查询来校验 upload requestId。
 
@@ -83,8 +83,8 @@ JSON 为 `{code,msg,data,pagination?}`；成功 code 为数字 200。HTTP 状态
 
 - POST 按 method、精确路径、唯一 X-Make-Target 三者匹配，重建合同指定的目标头。GET 按完整路径匹配，不传 X-Make-Target。保留上文 multipart 省略目标头的例外。浏览器 GET launch、callback 留给既定受信跳转与回调入口。App 代理拒绝 GET OAuth、其他 OAuth 路径、重复或不匹配的动作，禁止通配和平台管理接口。
 - 逐项走当前 App 登录态、同源校验、应用归属和同版 SDK 请求校验。服务端核对当前用户与目标会话、任务、控制卡的关系。回跳后由 SDK 获权回查，不能把回跳或授权完成当作业务成功。沿用上文两种环境的可信上游和公开错误边界。
-- UI → Service → Gateway 对 JSON、上传、下载和 SSE 保留 SDK 实际发送的 X-Make-Agent-Capabilities。SDK 当前默认声明 control-gate-v1、plugin-package-v1、external-authorization-v1。允许 SDK 按合同覆盖，未带该头时代理不补发。校验单值头及列表格式，拒绝重复头。响应保留实际返回的能力头、Retry-After、X-Request-ID、Content-Type、Content-Disposition、Cache-Control 和 WWW-Authenticate。清单的 headers 是需专项核验的透传项，认证和追踪仍走共享 helper。
+- UI → Service → Gateway 对 JSON、上传、下载和 SSE 保留 SDK 实际发送的 X-Make-Agent-Capabilities。正式 0.4.10 不发送该头，支持完整运行流的候选应声明 control-gate-v1、plugin-package-v1、external-authorization-v1。允许 SDK 按合同覆盖，未带该头时代理不补发。校验单值头及列表格式，拒绝重复头。响应保留实际返回的能力头、Retry-After、X-Request-ID、Content-Type、Content-Disposition、Cache-Control 和 WWW-Authenticate。清单的 headers 是需专项核验的透传项，认证和追踪仍走共享 helper。
 - N24 使用 sessionId、可选 taskId、size 和 cursor。逐页保留 data.segments 与 nextCursor。按 taskId、generation、runId 区分分段，保留 afterGateId、anchorMessageId 和 steps。切会话或改变筛选时重新分页。cursor 为不透明值，不能作 SSE 序号。重复游标、缺页或失败须可见，不能把未取完的记录当完整结果。
 - 断流后由 SDK 从已消费的持久位置续订。按上表分别保留两条流的游标。运行流不能推进会话位置。保留未知扩展帧供 SDK 跳过，心跳、临时 delta、授权回跳及步骤分页都不得推进持久位置。保留 Retry-After，已开始 SSE 的响应断开时关闭流并取消上游。宿主不得二次重连或重放未知结果的写入。
 
-隔离验收分别抓取本地预览与已发布 Beta 的真实请求。验证 36 项允许组合、未授权用户与跨 App 拒绝、缺能力头的旧客户端、两标签独立协商、控制卡决定与回跳、N24 多页、断流续订、未知事件、超出安全整数的持久位置、429、错误返回和同名多件逐个 multipart 上传下载。记录版本、请求 ID 和断言结果，禁止记录授权材料。
+隔离验收分别抓取本地预览与已发布 Beta 的真实请求。对照 36 项清单逐项核验同版 SDK 支持与拒绝的组合。所有版本均须验证未授权用户与跨 App 拒绝、缺能力头的旧客户端、两标签独立协商、断流续订、未知事件、超出安全整数的持久位置、429、错误返回和同名多件逐个 multipart 上传下载。完整候选还须验证全部 36 项允许组合、控制卡决定与回跳、N24 多页和运行流。记录版本、请求 ID 和断言结果，禁止记录授权材料。
