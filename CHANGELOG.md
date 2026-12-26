@@ -2,6 +2,10 @@
 
 按记录日期倒序排列。条目包含开发、验证和发布过程，记录日期不代表发布日期。当前使用方法见 [README](README.md) 和各 Skill 的 `SKILL.md`。
 
+## 2026-12-26
+
+- make-ai-assistant 0.4.12 与 make-app-service 0.2.38 增加只读 GET /session/run-stream。操作清单分别声明会话与运行游标，宿主须更新显式代理并验证流式转发和断开取消。SDK 安装版本独立核验。
+
 ## 2026-12-24
 
 - make-ai-assistant 0.4.11 与 make-app-service 0.2.37 同步 35 项 App 代理清单。可离线核验控制卡、授权和步骤读取，宿主升级前需先确认正式 SDK 制品可用。

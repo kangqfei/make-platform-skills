@@ -9,10 +9,10 @@ import { createHash } from 'node:crypto';
 const scripts = path.dirname(fileURLToPath(import.meta.url));
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-fixture-'));
 const hashes = {
-  "openapi.json": "ca17590de0f858b43814b0c89b140a2750f0cb4872b6b75fb1dc9c534401032a",
-  "data.openapi.json": "a4e0144d15c6182ea99cfbd1d5f6eb433806f9300099d36f0d6fc3c09b0ca581",
+  "openapi.json": "0dc9e7e0096293f3e898b1755f7da5488f617cd392497d0a559f5d83c1140936",
+  "data.openapi.json": "7a00a0dd942ccbe3f64b141c4442d55a0c0654d892e684f4c83041b5540c1a96",
   "events.schema.json": "d0bf2652fea1090a322136de097ebbc7d5b3bc50c480d6374c46f32b40a53b37",
-  "oauth.openapi.json": "bc1dde88465e6faecccdb4bff0935a2d14cfc0d5df0dc1b79e390acb2bb44672"
+  "oauth.openapi.json": "914ed67b6c128beefbb94f9366a641fcbb71895e4e4229699aa28682026febb4"
 };
 try {
   const installed = path.join(root, '独立 Skill scripts');
@@ -27,7 +27,7 @@ try {
   const first = run();
   assert.equal(first.status, 0, first.stderr);
   const source = JSON.parse(fs.readFileSync(path.join(output, 'source.json')));
-  assert.equal(source.sourceCommit, 'c727710f36291a45dd3ce9d9be3d5c9ef39f662c');
+  assert.equal(source.sourceCommit, '5f93f007e681314611cf3600efb66ba498f9ed54');
   assert.deepEqual(source.sha256, hashes);
   for (const [file, hash] of Object.entries(hashes)) {
     assert.equal(
@@ -54,7 +54,21 @@ try {
         .map(([target]) => ['POST', path, target]),
       ...(handlers.get?.['x-make-app-proxy'] ? [['GET',path,'']] : []),
     ]));
-  assert.equal(approved.length, 35);
+  assert.equal(approved.length, 36);
+  const stream = documents['data.openapi.json'].paths['/session/run-stream'].get;
+  assert.equal(stream['x-make-app-proxy'], true);
+  assert.equal(stream['x-make-audience'], 'public');
+  assert.equal(stream['x-make-mode'], 'sse');
+  assert.equal(stream.responses['200'].content['text/event-stream'].schema.type, 'string');
+  assert.deepEqual(
+    stream.parameters.filter((p) => p.in === 'query').map((p) => [p.name, p.required]),
+    [['sessionId', true], ['runId', true], ['after_seq', false]],
+  );
+  for (const [location, name] of [['query', 'after_seq'], ['header', 'Last-Event-ID']]) {
+    const parameter = stream.parameters.find((p) => p.in === location && p.name === name);
+    assert.equal(parameter.required, false);
+    assert.deepEqual(parameter.schema, { type: 'string', pattern: '^[0-9]+$', maxLength: 19 });
+  }
   assert.deepEqual(operations.actions.map(({method,path,target}) => [method,path,target]), approved);
   let references = 0;
   const verifyReferences = (node, file) => {

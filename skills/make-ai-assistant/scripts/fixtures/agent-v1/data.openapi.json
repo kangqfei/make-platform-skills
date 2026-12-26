@@ -1674,6 +1674,100 @@
           }
         }
       }
+    },
+    "/session/run-stream": {
+      "get": {
+        "operationId": "session_run_stream_get",
+        "summary": "按运行序号续传只读事件",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^session_[0-9a-f]{12}7[0-9a-f]{3}[89ab][0-9a-f]{15}$",
+              "minLength": 40,
+              "maxLength": 40,
+              "description": "使用 N01、N02 或 N03 返回的会话 ID，不是外部 chat_id。"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "in": "query"
+          },
+          {
+            "in": "query",
+            "name": "after_seq",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$",
+              "maxLength": 19
+            }
+          },
+          {
+            "in": "header",
+            "name": "Last-Event-ID",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$",
+              "maxLength": 19
+            }
+          },
+          {
+            "name": "X-Make-Agent-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "客户端声明的能力，逗号分隔。消息创建时按发起端绑定到各任务，读取和订阅仅决定当前投影。未声明不具备交互能力。",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "examples": [
+                "control-gate-v1, plugin-package-v1, external-authorization-v1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "只读 SSE，event 为 run.event，id 为 seqNo，data 为 RunEvent。",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "错误响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Make-Agent-Capabilities": {
+                "$ref": "#/components/headers/EffectiveCapabilities"
+              }
+            }
+          }
+        },
+        "x-make-audience": "public",
+        "x-make-mode": "sse",
+        "x-make-app-proxy": true
+      }
     }
   },
   "components": {
@@ -5606,6 +5700,14 @@
             "minLength": 40,
             "maxLength": 40,
             "description": "动态消息 ID，不能指向自身；不自动构成 steer 或人工答案。"
+          },
+          "clientMsgId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "idempotentAttach": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -5644,6 +5746,42 @@
                   "requestResult"
                 ],
                 "additionalProperties": false
+              },
+              "clientMsgId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "idempotentAttach": {
+                "type": "boolean"
+              },
+              "queued": {
+                "type": "boolean"
+              },
+              "runId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "attachedRunId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "taskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "inboxId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "messageId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
               }
             },
             "required": [

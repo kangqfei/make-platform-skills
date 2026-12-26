@@ -13,6 +13,22 @@ const manifest = new URL(
 );
 const capability = 'X-Make-Agent-Capabilities';
 
+// Keep both SSE endpoints explicit. Their query parameters and cursor scopes differ.
+function streamContract(op) {
+  assert.ok(op.responses['200'].content['text/event-stream']);
+  const query = op.parameters.filter((p) => p.in === 'query');
+  const cursor = op.parameters.filter(
+    (p) => p.in === 'header' && p.name === 'Last-Event-ID',
+  );
+  assert.equal(cursor.length, 1);
+  assert.equal(cursor[0].required, false);
+  return {
+    query: query.map((p) => p.name),
+    requiredQuery: query.filter((p) => p.required).map((p) => p.name),
+    cursorHeader: cursor[0].name,
+  };
+}
+
 export function generateOperations() {
   const { sourceCommit, sha256 } = read(new URL('source.json', fixtures));
   const actions = [];
@@ -48,13 +64,15 @@ export function generateOperations() {
           assert.match(target, /^MakeService\.[A-Za-z]+$/);
           (post[path] ??= []).push(target.slice('MakeService.'.length));
         }
+        const mode = op.mode ?? op['x-make-mode'];
         actions.push({
           document: browser ? 'browser.oauth.openapi.json' : file,
           path,
           method,
           target,
           audience,
-          mode: op.mode ?? op['x-make-mode'],
+          mode,
+          ...(mode === 'sse' ? { stream: streamContract(op) } : {}),
           maxRequestBytes: op['x-make-maxRequestBytes'] ?? null,
           maxResponseBytes: op['x-make-maxResponseBytes'] ?? null,
           capabilityHeader:
@@ -92,8 +110,13 @@ export function generateOperations() {
 
 export function verifyOperations(actual) {
   const expected = generateOperations();
-  assert.equal(expected.actions.length, 35);
-  assert.deepEqual(expected.get, ['/session/stream', '/content']);
+  assert.equal(expected.actions.length, 36);
+  assert.equal(Object.values(expected.post).flat().length, 33);
+  assert.deepEqual(expected.get, ['/session/stream', '/content', '/session/run-stream']);
+  assert.deepEqual(
+    expected.actions.filter((op) => op.mode === 'sse').map((op) => op.path),
+    ['/session/stream', '/session/run-stream'],
+  );
   assert.deepEqual(actual, expected, 'App proxy contract mismatch');
 }
 

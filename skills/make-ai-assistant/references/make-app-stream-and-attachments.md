@@ -8,6 +8,8 @@
 
 回执查询 401/403 保留其结构化鉴权状态；`AgentApiError.unconfirmedWrite` 标明原写入仍未确认，不能据查询拒绝清空原意图或生成新 requestId。重新登录属于宿主认证职责，重连只恢复获权事实与订阅，不重放原消息、答案或未确认写入。普通 App/Console 对话固定本人 `owner` 范围；范围切换和恢复键由包管理，宿主不扩大为历史管理范围。
 
+会话级 `stream.subscribe` 订阅 GET `/session/stream`。支持运行流的 SDK 通过 `stream.subscribeRun({ sessionId, runId, afterSeq })` 发起 GET `/session/run-stream`，把位置作为 after_seq 与 Last-Event-ID。只有获权且有真实 runId 的运行才订阅。SDK 按 runId 和 seqNo 去重，STEP_RETRYING 表示重试，RUN_TERMINAL_FAILED 表示终态失败。宿主逐帧转发，不解析或合并事件，不另起重试。
+
 重新打开会话先读获权事实与安全 asOf，再续订。持久事件 after/Last-Event-ID 保持字符串；delta 的 messageId/streamId/seq 是临时预览位置，不推进持久位置，正式消息到达后由包合并去重。连接断开不等于任务失败；本地 dispose 不等于远端 stop。停止受理与 Task 最终终态分别显示。
 
 0.4.11 恢复运行中的任务时，SDK 可用已有的任务详情操作查询 `frozenPlugins` 和 `pluginLoads`。Service 按同版公开校验器转发。附加详情查询失败时，SDK 保留已恢复的任务和会话，宿主继续按原读取与通知边界处理。

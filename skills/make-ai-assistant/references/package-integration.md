@@ -39,6 +39,10 @@ const client = createAgentClient({
 
 `MakeAppAssistantEntry` 负责入口解析、同步 transport 的 effect 创建/释放及 UI。不要为它再手工调用发现、管理详情、构造 bootstrap transport 或关闭 StrictMode。公开 `createMakeAppAssistantTransport` 也不再先异步读取旧 capabilities。
 
+## 运行流制品核验
+
+宿主清单独立于 npm 版本。接入运行流前，核对 UI 的 `client.stream.subscribeRun` 与 Service 的 `assertAgentRequest("session.run-stream.GetResource", query)` 均可用，并核对合同来源。不能仅凭包名或版本推断能力。正式制品未覆盖时仅做隔离联测，不把未发布版本写入应用或省略请求校验。
+
 ## 0.4.11 接入验收
 
 0.4.11 沿用公开入口、Node/React 范围及原件 multipart 协议，App 代理增加控制卡、授权与步骤读取共 10 项组合，随包公开合同更新为 [Agent Public API v1](make-app-protocol.md)。使用公开 UI 夹具验收日期触发器、日期时间取消与确认、键盘秒编辑、范围边界和草稿隔离。任务恢复和消息引用按 [流与附件](make-app-stream-and-attachments.md) 验证。宿主继续使用包内控件与认证字节桥。

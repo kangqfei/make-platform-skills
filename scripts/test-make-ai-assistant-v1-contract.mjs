@@ -40,8 +40,10 @@ const fixtureSource = JSON.parse(
 );
 assert.equal(ops.sourceCommit, fixtureSource.sourceCommit);
 assert.deepEqual(ops.post, post);
-assert.deepEqual(ops.get, ['/session/stream', '/content']);
-assert.equal(Object.values(ops.post).flat().length + ops.get.length, 35);
+assert.deepEqual(ops.get, ['/session/stream', '/content', '/session/run-stream']);
+assert.equal(ops.sourceCommit, '5f93f007e681314611cf3600efb66ba498f9ed54');
+assert.equal(Object.values(ops.post).flat().length, 33);
+assert.equal(Object.values(ops.post).flat().length + ops.get.length, 36);
 for (const file of [
   'skills/make-ai-assistant/SKILL.md',
   ...[

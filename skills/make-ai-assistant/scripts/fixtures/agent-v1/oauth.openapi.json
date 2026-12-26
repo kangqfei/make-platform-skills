@@ -77,12 +77,7 @@
             }
           },
           "default": {
-            "$ref": "#/components/responses/DomainError",
-            "headers": {
-              "X-Make-Agent-Capabilities": {
-                "$ref": "#/components/headers/EffectiveCapabilities"
-              }
-            }
+            "$ref": "#/components/responses/DomainError"
           }
         },
         "x-make-targets": {
@@ -318,12 +313,7 @@
             }
           },
           "default": {
-            "$ref": "#/components/responses/DomainError",
-            "headers": {
-              "X-Make-Agent-Capabilities": {
-                "$ref": "#/components/headers/EffectiveCapabilities"
-              }
-            }
+            "$ref": "#/components/responses/DomainError"
           }
         },
         "x-make-targets": {
@@ -411,6 +401,9 @@
               "type": "integer",
               "minimum": 1
             }
+          },
+          "X-Make-Agent-Capabilities": {
+            "$ref": "#/components/headers/EffectiveCapabilities"
           }
         }
       }
@@ -1045,6 +1038,24 @@
           "resolvedReason": {
             "type": "string",
             "maxLength": 256
+          },
+          "executionStatus": {
+            "type": "string",
+            "enum": [
+              "pending_confirm",
+              "executing",
+              "succeeded",
+              "failed_safe_to_retry",
+              "uncertain_locked",
+              "cancelled",
+              "expired"
+            ],
+            "description": "写授权执行态，独立于门禁审批 state。"
+          },
+          "executionVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "同一门禁的写授权单版本，用于丢弃过期推送。"
           }
         },
         "required": [
@@ -1105,6 +1116,24 @@
           "resolvedAt": {
             "type": "integer",
             "minimum": 0
+          },
+          "executionStatus": {
+            "type": "string",
+            "enum": [
+              "pending_confirm",
+              "executing",
+              "succeeded",
+              "failed_safe_to_retry",
+              "uncertain_locked",
+              "cancelled",
+              "expired"
+            ],
+            "description": "写授权执行态，独立于门禁审批 state。"
+          },
+          "executionVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "同一门禁的写授权单版本，用于丢弃过期推送。"
           }
         },
         "required": [

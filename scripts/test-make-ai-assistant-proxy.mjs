@@ -94,4 +94,37 @@ for (const patch of [
   Object.assign(extra.actions[0], patch);
   assert.throws(() => verifyOperations(extra));
 }
-console.log('App proxy 35 operations and rejection fixtures passed');
+// Independent of both the generator and the manifest. A GET with the right
+// name but a JSON response mode or a session cursor is not a run stream.
+for (const [path, query, requiredQuery] of [
+  ['/session/stream', ['sessionId', 'after', 'streamDeltas'], ['sessionId']],
+  ['/session/run-stream', ['sessionId', 'runId', 'after_seq'], ['sessionId', 'runId']],
+]) {
+  const request = { method: 'GET', path };
+  const action = resolveOperation(request, ops);
+  assert.equal(action.document, 'data.openapi.json');
+  assert.equal(action.audience, 'public');
+  assert.equal(action.mode, 'sse');
+  assert.equal(action.target, '');
+  assert.equal(action.capabilityHeader, true);
+  assert.deepEqual(action.stream, { query, requiredQuery, cursorHeader: 'Last-Event-ID' });
+  for (const change of [
+    { method: 'POST', target: 'MakeService.GetResource', contentType: 'application/json' },
+    { method: 'HEAD' },
+    { target: 'MakeService.GetResource' },
+    { path: path + '/' },
+    { path: path + '/extra' },
+    { path: path.replace('/', '/%2f') },
+  ]) assert.throws(() => resolveOperation({ ...request, ...change }, ops));
+}
+for (const mutate of [
+  (action) => { action.mode = 'json'; },
+  (action) => { action.stream.query = ['sessionId', 'after', 'streamDeltas']; },
+  (action) => { action.stream.requiredQuery = ['sessionId']; },
+  (action) => { delete action.stream.cursorHeader; },
+]) {
+  const broken = structuredClone(ops);
+  mutate(broken.actions.find((a) => a.path === '/session/run-stream'));
+  assert.throws(() => verifyOperations(broken));
+}
+console.log('App proxy 36 operations, distinct SSE contracts and rejection fixtures passed');

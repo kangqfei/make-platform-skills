@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "c727710f36291a45dd3ce9d9be3d5c9ef39f662c",
+  "sourceCommit": "5f93f007e681314611cf3600efb66ba498f9ed54",
   "post": {
     "/agent": [
       "GetResource",
@@ -85,7 +85,8 @@
   },
   "get": [
     "/session/stream",
-    "/content"
+    "/content",
+    "/session/run-stream"
   ],
   "actions": [
     {
@@ -359,6 +360,17 @@
       "target": "",
       "audience": "public",
       "mode": "sse",
+      "stream": {
+        "query": [
+          "sessionId",
+          "after",
+          "streamDeltas"
+        ],
+        "requiredQuery": [
+          "sessionId"
+        ],
+        "cursorHeader": "Last-Event-ID"
+      },
       "maxRequestBytes": null,
       "maxResponseBytes": null,
       "capabilityHeader": true
@@ -449,6 +461,29 @@
       "mode": "json",
       "maxRequestBytes": 524288,
       "maxResponseBytes": 8388608,
+      "capabilityHeader": true
+    },
+    {
+      "document": "data.openapi.json",
+      "path": "/session/run-stream",
+      "method": "GET",
+      "target": "",
+      "audience": "public",
+      "mode": "sse",
+      "stream": {
+        "query": [
+          "sessionId",
+          "runId",
+          "after_seq"
+        ],
+        "requiredQuery": [
+          "sessionId",
+          "runId"
+        ],
+        "cursorHeader": "Last-Event-ID"
+      },
+      "maxRequestBytes": null,
+      "maxResponseBytes": null,
       "capabilityHeader": true
     },
     {

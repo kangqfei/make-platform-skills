@@ -2,6 +2,7 @@
 // Exercise the default SDK's public App behavior against an isolated Gateway transport.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { setImmediate } from 'node:timers/promises';
@@ -9,11 +10,14 @@ import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 
 const [workspace, ...extra] = process.argv.slice(2);
-assert.ok(workspace && extra.length === 0,
-  'usage: node verify-agent-default-contract.mjs <consumer-workspace>');
+// A source build can share the published version string. Never infer the
+// expected wire contract from the request being tested or the package version.
+const runStream = extra.length === 1 && extra[0] === '--run-stream';
+assert.ok(workspace && (extra.length === 0 || runStream),
+  'usage: node verify-agent-default-contract.mjs <consumer-workspace> [--run-stream]');
 
 const require = createRequire(path.resolve(workspace, '__agent_default_verify__.cjs'));
-const { AgentSessionController, createAgentClient, assertAgentResponse } = await import(
+const { AgentSessionController, createAgentClient, assertAgentRequest, assertAgentResponse } = await import(
   pathToFileURL(require.resolve('@qfei-design/make-ai-assistant/agent')).href
 );
 
@@ -188,10 +192,13 @@ test('default SDK sends ordinary messages without adding unselected Skill refere
     assert.equal(sent.length, 2);
     assert.ok(sent[0].requestId);
     assert.ok(sent[1].requestId && sent[1].requestId !== sent[0].requestId);
+    const intent = (requestId) => runStream ? { clientMsgId: requestId, idempotentAttach: true } : {};
     assert.deepEqual(sent[0], {
+      ...intent(sent[0].requestId),
       requestId: sent[0].requestId, sessionId, parts: text, recipients: [agent],
     });
     assert.deepEqual(sent[1], {
+      ...intent(sent[1].requestId),
       requestId: sent[1].requestId,
       sessionId,
       parts: text,
@@ -228,6 +235,88 @@ for (const rejectDetail of [false, true]) {
         rejectDetail ? undefined : frozenPlugins);
     } finally {
       controller.dispose();
+      client.dispose();
+    }
+  });
+}
+
+if (runStream) {
+  test('run stream uses the App GET route, resumes once and cancels the reader', {
+    timeout: 10000,
+  }, async () => {
+    const { resolveOperation, verifyOperations } = await import('./check-service-operations.mjs');
+    const manifest = JSON.parse(readFileSync(
+      new URL('../references/service-operations.json', import.meta.url), 'utf8',
+    ));
+    verifyOperations(manifest);
+    const runId = id('run');
+    const operation = 'session.run-stream.GetResource';
+    const query = { sessionId, runId, after_seq: '0' };
+    assertAgentRequest(operation, query);
+    assert.throws(() => assertAgentRequest(operation, { sessionId }));
+    assert.throws(() => assertAgentRequest(operation, { ...query, after: '1' }));
+    assert.throws(() => assertAgentRequest(operation, { ...query, after_seq: '-1' }));
+    const attempts = [];
+    const frame = (seqNo, stage) => new TextEncoder().encode(
+      'id: ' + seqNo + '\nevent: run.event\ndata: ' +
+      JSON.stringify({ sessionId, runId, seqNo, stage, occurredAt: at }) + '\n\n',
+    );
+    const client = createAgentClient({
+      basePath: prefix,
+      scope: { appKey: 'SampleApp', identityKey: 'sample-tenant:sample-user' },
+      retry: { maxDelayMs: 0 },
+      transport: {
+        retryOwner: 'sdk',
+        async request(request, { signal }) {
+          const attempt = attempts.push({ request, signal });
+          return {
+            status: 200,
+            headers: { 'content-type': 'text/event-stream' },
+            body: (async function* () {
+              if (attempt === 3) {
+                yield frame(8, 'STEP_STARTED');
+                if (!signal.aborted) await once(signal, 'abort');
+                return;
+              }
+              yield frame(1, 'STEP_RETRYING');
+              if (attempt === 2) yield frame(2, 'RUN_TERMINAL_FAILED');
+            })(),
+          };
+        },
+      },
+    });
+    try {
+      const observed = [];
+      for await (const event of client.stream.subscribeRun({ sessionId, runId }))
+        observed.push([event.seqNo, event.stage]);
+      assert.deepEqual(observed, [[1, 'STEP_RETRYING'], [2, 'RUN_TERMINAL_FAILED']]);
+      assert.equal(attempts.length, 2);
+      const stop = new AbortController();
+      const reader = client.stream.subscribeRun({ sessionId, runId, afterSeq: 7 }, { signal: stop.signal });
+      assert.equal((await reader.next()).value.seqNo, 8);
+      stop.abort();
+      assert.ok(attempts[2].signal.aborted);
+      await reader.return();
+      assert.equal(attempts.length, 3);
+      for (const [i, cursor] of ['0', '1', '7'].entries()) {
+        const { request } = attempts[i];
+        const url = new URL(request.path, 'https://fixture.invalid');
+        const headers = new Headers(request.headers);
+        assert.equal(request.method, 'GET');
+        assert.equal(url.pathname, prefix + '/session/run-stream');
+        assert.equal(headers.get('Accept'), 'text/event-stream');
+        assert.equal(headers.get('Last-Event-ID'), cursor);
+        assert.equal(headers.has('X-Make-Target'), false);
+        const action = resolveOperation({
+          method: request.method, path: url.pathname.slice(prefix.length),
+        }, manifest);
+        assert.equal(action.mode, 'sse');
+        assert.deepEqual([...url.searchParams.keys()].sort(), [...action.stream.query].sort());
+        const dto = Object.fromEntries(url.searchParams);
+        assert.deepEqual(dto, { sessionId, runId, after_seq: cursor });
+        assertAgentRequest(operation, dto);
+      }
+    } finally {
       client.dispose();
     }
   });

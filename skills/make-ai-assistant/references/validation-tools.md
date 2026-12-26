@@ -60,3 +60,13 @@ node scripts/verify-agent-default-contract.mjs "<consumer-workspace>"
 ## 门禁结果与包问题
 
 分别记录静态审计、基础 SDK、终态通知、公开 UI、宿主自身类型/测试/构建及认证/Trace 检查。包合同失败时保留非零结果，报告版本、场景和最小复现给维护者；不降低断言、不增加宿主补丁、不改已安装包。正式修复版本发布后用相同夹具重验，再调整安装基线。
+
+## 运行流制品联验
+
+使用明确支持运行流的候选制品时，从本 Skill 根目录执行以下命令。保留同目录的操作清单、合同夹具和检查脚本。
+
+```bash
+node scripts/verify-agent-default-contract.mjs "<consumer-workspace>" --run-stream
+```
+
+该模式要求普通发送和显式引用都携带 clientMsgId 与 idempotentAttach，逐项核验运行流的路径、查询、Last-Event-ID、断流去重、终态和取消。未指定该参数时仍按原正式包请求体做完整断言。选择模式以待验合同为准，不根据测试结果切换。模拟传输通过后，仍需对实际 Service 分别测首帧、断流和上游取消。
