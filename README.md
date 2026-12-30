@@ -28,6 +28,12 @@ makecli skills update
 
 查询应用等操作返回 `_notice.update` 时，makecli Skill 要求 Agent 在完成任务后简短提示当前版本、可用版本和 `makecli update`。同一对话中，每个目标版本提醒一次。提示本身不会触发安装。
 
+### 安装和更新评审 Skill
+
+目标通道发布后，运行 `makecli skills install qfei-review-skills` 可按名安装或更新，并保留已有角色。全量用户也可以执行 `makecli skills update`。`role=user` 默认只同步 `makecli`，更新评审工具仍需按名安装。已有手工安装或同名软链时，先核对实际加载目录，避免旧版遮蔽新安装。
+
+在 Codex 输入 `$qfei-review-skills 评审 PR #180`，也可以直接提供 PR 链接。安装版用于个人自评。[组织 AI Review](ci/ai-review.md) 由组织服务加载批准版本，作者无需安装。
+
 ### 直接使用 npx
 
 下面将全部 Skill 全局安装到 Codex 和 Claude Code；其他工具可替换 `--agent` 后的标识：
@@ -64,7 +70,7 @@ Date／DateTime 的 format 和 Number／Currency／Percent 的展示交接使用
 
 | Skill | 当前源码版本 |
 | --- | --- |
-| makeui | `0.4.134` |
+| makeui | `0.4.135` |
 | makedsl | `0.2.18` |
 | canvas-table-integration | `0.1.35` |
 
@@ -99,6 +105,7 @@ Codex 判断优先级：
 
 | 用户问题 / 关键词 | 使用 skill | 边界 |
 | --- | --- | --- |
+| Skill 体检、平台 Skill PR 评审、版本与安装兼容性 | [qfei-review-skills](skills/qfei-review-skills/SKILL.md) | 检查改动、调用方和验证证据，评审器变更使用已批准版本复核 |
 | 方案确认后新建/迭代项目、BPM、保存并提交、发起/撤回、继续提交、我的审批 npm 包、节点办理、历史与流程状态 | [make-app-approval](skills/make-app-approval/SKILL.md) | 按实际业务能力生成入口，完整接入审批表单、记录生命周期、任务中心与历史；不负责 Console、流程设计器、引擎或未确认的终态重新发起 |
 | Make 环境安装、更新 Make 环境、makecli 登录校验、Node/pnpm/git/makecli 版本检查 | `make-env-setup` | 只负责本地开发环境准备、工具链更新、Make skills 更新、环境选择和登录校验；不负责 PRD、DSL、Service、UI、apply、deploy 或 git 提交 |
 | 页面、布局、App Shell、侧边栏、顶部栏、列表页、新建/编辑/详情、Drawer、字段类型图标、移动端卡片列表、工作台、底部导航、人员/部门选择抽屉、响应式、UI 状态、`@qfei-design/make-app-mobile` | `makeui` | 新 App 图标默认用 Lucide，用户明确指定其他图标库时遵从其要求；新项目先确认视觉来源与唯一组件基座。桌面／平板字段类型图标默认覆盖表头、字段标签及字段选择列表；手机使用独立卡片 View 和纯文本字段名；不负责认证、打包、Service、业务 API 设计和发布 |
@@ -107,7 +114,7 @@ Codex 判断优先级：
 | 筛选、高级筛选、表格筛选、表头筛选、筛选条件组、AND/OR、字段类型操作符、CEL/DNF、系统变量、DateRange/File/Lookup 筛选、filter expression、筛选值归一化、表头按字段筛选联动、`@qfei-design/make-app-filter` | `make-app-filter` | `search-only` 仅用包 core 编译关键词为 `filter.expression`，不读写筛选 Preset、不挂载 Controller／面板；`advanced-filter` 才共用 Controller、Preset 与表达式，desktop/tablet 配套 CanvasTable 表头联动，手机使用顶部筛选入口和移动安全面板、不挂载 CanvasTable；不负责页面 Shell、Service 实现、认证或发布 |
 | 排序、高级排序、多字段排序、排序优先级、升序/降序、拖拽排序条件、表头排序、`openWithField`、`capabilities.sortable`、Entity Preset sort、records sort、dnd-kit | `make-app-sort` | 负责排序模型、Preset 与 records sort；desktop/tablet 提供工具栏和 CanvasTable 表头联动，手机默认隐藏排序入口并保留已应用的排序结果；不负责页面 Shell、CanvasTable API 细节、Service 实现或分组 |
 | 分组、高级分组、多级分组、分组条件、拖拽分组、表头分组、`capabilities.groupable`、Entity Preset group、record-groups、groupFilter、分组叶子明细分页、`@qfei-design/make-app-group` | `make-app-group` | 负责分组模型、Preset、Service group 合同和 CanvasTable 分组渲染；desktop/tablet 显示分组能力，手机使用普通卡片记录查询、不挂载分组表格且不清除已保存的分组 Preset；不负责页面 Shell、CanvasTable 内部或筛选/排序模型 |
-| 助手、AI助手、MakeAI AI 助手、Make AI 助手、AI 对话框、SSE、Agent Gateway、`@qfei-design/make-ai-assistant`、make-ai-assistant 包 | `make-ai-assistant` | 负责 Make App AI 助手接入：新项目使用正式 0.4.10 的公开契约、受限 webchat 发现、25 项 App 代理组合、多会话/队列/停止/问题/流式响应/文件图片与包内 UI；不负责普通 Dialog、业务 Agent 提示词、权限算法、认证实现、发布或 DSL |
+| 助手、AI助手、MakeAI AI 助手、Make AI 助手、AI 对话框、SSE、Agent Gateway、`@qfei-design/make-ai-assistant`、make-ai-assistant 包 | `make-ai-assistant` | 负责 Make App AI 助手接入：新项目锁定已发布的正式 SDK（当前公开基线 0.4.10，含 `/server` 的 0.4.11+ 发布后升级），覆盖受限 webchat 发现、官方 `/server` 代理挂载、多会话/队列/停止/问题/流式响应/文件图片与包内 UI；不复制协议清单，也不负责普通 Dialog、业务 Agent 提示词、权限算法、认证实现、发布或 DSL |
 | Service 接口、`apps/service` API、UI-Service 合同、`apps/docs/api.md`、schema `fields/createFields`、records/users/departments/lookup/file 代理接口、Make Data API adapter、Service 网关 origin 与服务 scope 配置语义 | `make-app-service` | 只负责 Service API、薄编排、Schema 集合无损传输和按主体隔离缓存，不负责 UI、认证、权限算法、打包发布、端口/构建产物、DSL 建模、Make CLI、CanvasTable |
 | Make App 业务报表、分析指标卡、图表、趋势、构成、排名、数据分析 | [make-app-analytics](skills/make-app-analytics/SKILL.md) + `make-app-service` + `makeui` | 仅在 PRD 或迭代已提出分析需求时进入；按业务问题、口径和实际数据选择最小展示，实际制品按接入合同核验 |
 | 临时查数、现有列表总数、记录列表折叠分组、打印／导出明细 | 查询用 `makecli`；列表及导出用现有链路，折叠分组用 `make-app-group` | 不因“统计／报表”词语默认接入分析模块；统计实现仍优先复用 Data API 聚合能力 |
@@ -187,7 +194,9 @@ MAKE_ANALYTICS_PACKAGE_ROOT="<正式npm包安装目录>" \
 
 需要额外验证DateTime候选时，可在同一命令中另设`MAKE_ANALYTICS_DATETIME_PACKAGE_ROOT`为候选目录；该检查不替代正式制品验收。以上脚本及环境变量仅用于仓库维护，不属于分发Skill或其他App的接入依赖，不复制到宿主。
 
-周显示候选使用`MAKE_ANALYTICS_WEEK_PACKAGE_ROOT="<候选包目录>" node scripts/test-analytics-week-example.mjs`执行文档原配置，核对公开轴、半周提示与同份明细；使用正式0.1.9目录并加`--expect-unsupported`，验证分桶支持与候选显示参数的边界。未提供目录时仅执行配置模块，明确跳过运行时验收；该维护检查不替代宿主或浏览器验收。
+CI 分别运行正式基线 `0.1.10` 和旧版 `0.1.9`（以上命令追加 `--legacy-019` 并指定对应包目录）。两版均核对聚合结果、请求次序、撤权和 DateTime 分桶。新版额外验证最终复核拒绝非布尔值、计数分布、轴标签及周区间提示与明细，旧版验证新接口不可用。CI 的 `--installed` 模式使用同次安装的 TypeScript 5.9.3 与 0.1.10 公开类型，按严格 Bundler 模式编译文档中的展示配置。指定包目录只验证运行时，不能替代类型检查。
+
+独立周展示验收使用 `MAKE_ANALYTICS_WEEK_PACKAGE_ROOT="<包目录>" node scripts/test-analytics-week-example.mjs`，检查 0.1.9 时追加 `--expect-unsupported`。给错版本预期或无效路径必须非零退出，未指定目录时须明确提示跳过。Node 22.13.0 用于复现独立入口兼容问题，正式包仍遵循其 Node 版本要求。合成数据不替代宿主或浏览器验收。
 
 Skill源规范、通道分发、安装文件和宿主验收分别记录；维护验证通过不代表已发布、已覆盖全局安装或已完成浏览器验收。
 
@@ -427,7 +436,7 @@ npx skills update make-app-sort
 - 页面位置交给 `makeui`，CanvasTable 表头菜单机制交给 `canvas-table-integration`，Service 路由和 Make adapter 交给 `make-app-service`
 
 ### make-ai-assistant
-指导新建 Make App 在 UI 与消费 SDK 的 Service 中精确锁定正式 `@qfei-design/make-ai-assistant@0.4.10`，存量项目按各自锁文件接入。Service 代理仍使用固定的 23 个数据面操作与 Agent Get/List 共 25 项组合。
+指导新建 Make App 在 UI 与消费 SDK 的 Service 中精确锁定正式 `@qfei-design/make-ai-assistant@0.4.10`（含 `/server` 入口的 `0.4.11+` 正式发布后统一升级至该版本），存量项目按各自锁文件接入。Service 侧由官方 `@qfei-design/make-ai-assistant/server` 代理中间件统一承接 App 操作投影、校验、multipart、双 SSE 与 OAuth Cookie 路径重写，不在 Skill 或业务 App 中手写协议清单。
 
 ```bash
 makecli skills update
@@ -482,7 +491,7 @@ npx skills update make-app-permission
 - 删除、批量、审批发起及任务操作遵循各自的[权限边界](skills/make-app-permission/references/permission-boundaries.md)
 - 防止通过手动修改 URL 进入未授权 App、对象页或固定业务页面
 - 首次进入、浏览器重载、身份或应用范围切换、拒绝后显式恢复按当前身份重新校验权限。按[浏览器实际请求](skills/make-app-service/references/request-reuse.md#验收矩阵)区分直接读取普通 Schema 和固定页面调用独立能力接口的计数。停用旧授权后拒绝迟到结果，新快照可用且仍获授权才读取业务数据
-- 同一有效访问内，菜单往返和普通业务刷新时浏览器 App 权限和普通 Schema 各新增 0 次请求。业务刷新按当前条件重读，Service 保留必要复核
+- 有效结果已覆盖业务需求时，菜单往返和普通业务刷新新增浏览器 App 权限和普通 Schema 请求各 0 次。未查范围按[业务需要补查](skills/make-app-service/references/request-reuse.md#按需补查)。业务刷新按当前条件重读，Service 保留必要复核
 - 使用 [权限审计](skills/make-app-permission/references/testing-and-audit.md#audit) 核对权限合同。`0.4.14` 兼容固定业务页面行为验证、严格警告和 IAM 过滤对照。固定页面、动态对象和混合应用分别按[适用范围](skills/make-app-permission/references/fixed-service-verification.md)验收
 - 不负责后台权限策略配置、认证机制、通用 Service API、UI 布局、CanvasTable 内部、DSL 建模或部署
 

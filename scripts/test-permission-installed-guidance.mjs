@@ -5,6 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import test from 'node:test';
+import {documentedNodeCommands} from './ci/probes/document-commands.mjs';
 import {correctAdapterSource} from '../skills/make-app-permission/scripts/fixtures/correct-permission-adapter.mjs';
 import {feedbackFixture} from '../skills/make-app-permission/scripts/fixtures/permission-audit-sources.mjs';
 
@@ -12,13 +13,7 @@ const source = path.resolve(process.argv[2] ?? fileURLToPath(new URL('../skills/
 const runners = new Set(['audit-make-app-permission.mjs', 'permission-conformance-suite.mjs',
   'write-permission-conformance-suite.mjs', 'principal-response-conformance-suite.mjs']);
 const read = file => fs.readFileSync(path.join(source, file), 'utf8');
-const commands = document => [
-  ...[...document.matchAll(/```(?:bash|sh)\n([\s\S]*?)\n```/g)]
-    .flatMap(match => match[1].replace(/\\\r?\n\s*/g, ' ').split('\n')),
-  ...[...document.replace(/```[\s\S]*?```/g, '').matchAll(/`([^`\n]+)`/g)].map(match => match[1]),
-].map(line => line.trim()).filter(line => line.startsWith('node '))
-  .map(line => ({line, args: line.match(/"[^"]*"|'[^']*'|\S+/g).slice(1)
-    .map(token => token.replace(/^(["'])(.*)\1$/, '$2'))}))
+const commands = document => documentedNodeCommands(document)
   .filter(command => runners.has(path.basename(command.args[0])));
 
 const installedWorkspace = check => {
@@ -70,7 +65,11 @@ const execute = (command, fixture) => {
 for (const file of ['SKILL.md', 'references/testing-and-audit.md']) {
   test(`${file} 的文档命令可在仅安装 Skill 的含空格目录执行`, () => {
     const entries = commands(read(file));
-    for (const runner of runners) assert.ok(entries.some(entry => path.basename(entry.args[0]) === runner), `遗漏验证入口：${runner}`);
+    for (const runner of runners) {
+      // A project copy is a different entry point and cannot cover an omitted installed command.
+      const installed = entries.some(({args, quoted}) => args[0] === '<skill-dir>/scripts/' + runner && quoted[0]);
+      assert.ok(installed, '遗漏验证入口 ' + runner);
+    }
     installedWorkspace(fixture => entries.forEach(entry => execute(entry, fixture)));
   });
 }
@@ -147,6 +146,7 @@ test('固定过滤示例从安装目录调用。帮助说明对照适配器会�
     execute(entries[0], fixture);
     const help = spawnSync(process.execPath, [path.join(fixture.skill, 'scripts/audit-make-app-permission.mjs'), '--help'], {encoding:'utf8'});
     assert.match(help.stdout, /trusted host modules/);
+    assert.match(help.stdout, /--filter-adapter.*projection.*REVIEW_REQUIRED/);
   });
 });
 
@@ -179,8 +179,11 @@ test('只能交接完整目录。复制后删除任一反馈、过滤或运行�
     const run = () => spawnSync(process.execPath, [path.join(tools, 'audit-make-app-permission.mjs'), '--help'], {cwd:host, encoding:'utf8'});
     assert.equal(run().status, 0);
     for (const name of ['administrator-feedback-audit.mjs', 'administrator-feedback-conformance-suite.mjs',
+      'permission-audit-config.mjs', 'readonly-write-surface-audit.mjs',
       'permission-source-bindings.mjs', 'permission-guard-signals.mjs', 'permission-list-signals.mjs', 'permission-row-surfaces.mjs',
-      'principal-filter-signals.mjs', 'principal-filter-conformance.mjs','fixed-service-conformance.mjs']) {
+      'principal-filter-signals.mjs', 'principal-filter-conformance.mjs', 'fixed-service-conformance.mjs',
+      'principal-projection.mjs', 'principal-projection-binding.mjs',
+      'fixed-service-create.mjs','fixed-route-bindings.mjs','fixed-service-rows.mjs']) {
       const file = path.join(tools, name);
       fs.renameSync(file, file + '.bak');
       const failed = run();
@@ -197,7 +200,7 @@ test('仓库入口与权限验收保持相同的拒绝反馈、刷新和静态�
   assert.match(readme,/没有 `data\.record\.read`[^\n]*导航[^\n]*表头[^\n]*独立创建/);
   assert.match(readme,/普通新建[^\n]*`data\.record\.create`[^\n]*`createFields`/);
   assert.match(readme,/普通编辑[^\n]*`data\.record\.update`[^\n]*可见字段[^\n]*`editableFields`/);
-  assert.match(readme,/普通业务刷新[^\n]*权限[^\n]*Schema[^\n]*0 次/);
+  assert.match(readme,/已覆盖[^\n]*普通业务刷新[^\n]*权限[^\n]*Schema[^\n]*0 次/);
   assert.match(readme,/node scripts\/test-permission-platform-audit\.mjs/);
   const audit = read('scripts/audit-make-app-permission.mjs');
   assert.doesNotMatch(audit,/for refresh-time reload|runs before data refresh/);
@@ -208,13 +211,20 @@ test('仓库入口与权限验收保持相同的拒绝反馈、刷新和静态�
   }
 });
 
-test('权限 0.4.18 同包交接固定页面、过滤与严格警告，CI 执行两组专项测试', () => {
+test('权限 0.4.21 同包交接多对象首存、整页刷新、过滤与严格警告，CI 执行专项测试', () => {
   const entry = read('SKILL.md');
-  assert.match(entry, /version: 0\.4\.18\b/);
+  assert.match(entry, /version: 0\.4\.25\b/);
   const guide = read('references/testing-and-audit.md');
   const fixed = read('references/fixed-service-verification.md');
   const workflow = fs.readFileSync(new URL('../.github/workflows/skill-metadata-lint.yml',import.meta.url),'utf8');
-  assert.match(workflow,/node --test skills\/make-app-permission\/scripts\/test-fixed-service-conformance.mjs/);
+  assert.match(workflow,/^\s*node --test --test-reporter=\.\/scripts\/ci\/case-reporter\.mjs skills\/make-app-permission\/scripts\/test-fixed-service-conformance\.mjs\s*$/m);
+  assert.match(workflow,/^\s*node --test-reporter=\.\/scripts\/ci\/case-reporter\.mjs skills\/make-app-permission\/scripts\/test-readonly-write-surface-audit\.mjs\s*$/m);
+  checkGuide('references/principal-filter-verification.md', ['0.4.21', 'actorId', 'permissionProjection', 'routeTarget', 'REVIEW_REQUIRED']);
+  for(const term of ['0.4.21','createPlan','pageHandoff','整页刷新','permissionProjection','rowTable','createRequiresRead','listRequiresRead','X-Log-Id','traceparent','/app/bpm/tasks/query','setData']){
+    assert.ok(fixed.includes(term),term);
+  }
+  assert.doesNotMatch(guide, /--filter\s+@app\/service\s+test\s+--\s+readonly-write-reject/);
+  assert.match(guide, /--dir apps\/service exec node --test test\/readonly-write-reject\.test\.mjs/);
   for (const text of [entry,guide]) assert.match(text,/fixed-service-verification\.md/);
   for (const text of [entry,guide]) {
     assert.match(text, /service-principal-permission\.md#跨请求主体一致性/);
