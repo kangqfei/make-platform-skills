@@ -406,14 +406,15 @@ Aggregated schema for an app (app + entities + relations in one view).
 ## apply
 
 ```
-makecli apply -f <path> [--max-depth <n>]
+makecli apply -f <path> [--max-depth <n>] [--lock-file <path>] [--dry-run]
 ```
 
 Batch apply YAML resources (create-or-update).
 
 - `-f`: YAML file (multi-doc `---` supported) or directory
 - `--max-depth`: directory recursion — `1` top level only, `2` +immediate subdirs (default), `0` unlimited. Hidden files/dirs (`.git` etc.) never descended
-- Processing order: App → Entity → Relation (auto-sorted). 使用[单 App 预览](schema-change-verification.md#目标与差异)核对整个输入；Entity／Relation 用实际 Beta 键，沿用已验收文件和深度。
+- `--lock-file` / `--dry-run`: applicable to `Make.AgentSkill` and `Make.Agent` manifests (see [Make Agent 管理指南](agent-management.md#用-yaml-管理-beta)); `apply --dry-run` rejects mixed Schema + Agent manifests.
+- Processing order: App → Entity → Relation → AgentSkill → Agent (auto-sorted). Schema 清单（`Make.App` / `Make.Entity` / `Make.Relation`）使用[单 App 预览](schema-change-verification.md#目标与差异)（`scripts/manifest-scope.mjs` 仅接受这三类 Schema 清单）核对输入；`Make.AgentSkill` / `Make.Agent` 清单按[Make Agent 管理指南](agent-management.md#用-yaml-管理-beta)分阶段执行 `diff` 与 `apply --dry-run`。混合清单需按类型拆分预检，全部确认后再单独执行正式 `apply`。
 - App 不存在时创建，已存在时按清单更新 `name` 和 `properties`；配对 App 的共享元数据也可能受影响。Entity 与 Relation 按键创建或更新。
 - `properties.vars` 从 App 元数据载荷中移出，按名称逐项保存到 Beta runtime；未声明的变量键保留。`properties.requiredSecrets` 只声明密钥名称，不写密钥值。只保存配置时报告「已保存」；实际执行「应用配置」后才单独验收生效。
 - 写入遇错即停止，之前的资源或变量可能已经部分写入。先读回涉及的 App、Entity、Relation 和配置元数据，保护秘密值，只重试已确认且仍获授权的剩余差异。只含变量的 App 清单仍会写入 App 元数据；仅余普通变量时，在原 context、profile、实际 Beta App 和角色下，按已安装帮助对现有键用 `app variable put`，缺失键用 `app variable add`。
@@ -423,10 +424,10 @@ Batch apply YAML resources (create-or-update).
 ## diff
 
 ```
-makecli diff -f <path> [--max-depth <n>] [--output table|json]
+makecli diff -f <path> [--max-depth <n>] [--lock-file <path>] [--output table|json]
 ```
 
-只预览 Entity 和 Relation。App 名称、属性及 Beta 变量须另行比对，即使 diff 显示零差异，apply 仍可能写入这些内容。CLI 从第一个 Make.App 或 Entity／Relation 的 `appKey` 推断单个预览目标；`apply` 逐资源写入。扫描深度相同仍须验证每份清单归属。
+预览 `Make.Entity`、`Make.Relation`，以及 `Make.AgentSkill`、`Make.Agent`（支持 `--lock-file`）。App 名称、属性及 Beta 变量须另行比对，即使 diff 显示零差异，apply 仍可能写入这些内容。Schema 清单预览脚本 `scripts/manifest-scope.mjs` 仅接受 `Make.App` / `Make.Entity` / `Make.Relation`（遇到 `Make.Agent`/`Make.AgentSkill` 会返回 `unknown_manifest_type`）；Agent/Skill 清单须按 [Make Agent 管理指南](agent-management.md#用-yaml-管理-beta) 单独核验 JSON 差异与 `--dry-run` 预检。CLI 从第一个 Make.App 或 Entity／Relation 的 `appKey` 推断单个 Schema 预览目标；`apply` 逐资源写入。扫描深度相同仍须验证每份清单归属。
 
 - Statuses: `added` (local only), `removed` (remote only), `changed`, `unchanged`; detects unique-constraint drift
 - For a completed, verified diff, exit `0` means no differences and `1` means differences (also in JSON mode). Execution errors can also exit `1`; never infer success from that code alone. Use the [Schema preview verifier](schema-change-verification.md#目标与差异) to validate structured output and diagnostics before interpreting it; unverified output stops the workflow.
@@ -499,6 +500,12 @@ makecli version list [--limit <n>] [--output table|json]
 - `--check`: report availability without installing; `--force`: allow downgrade
 - Channel: `makecli settings set channel beta` makes bare `update` track pre-releases (default `stable`)
 - `version list`: historical GitHub releases
+
+---
+
+## agent (Agent / Skill / Feishu / Vault)
+
+Agent 配置（`agent create|update|info|doctor|enable|disable|delete|export`）、模型/运行服务/插件目录、插件绑定（`agent binding`）、应用 Skill 包（`agent skill`）、渠道与飞书群聊（`agent channel` / `agent channel feishu register|sync|config|credential`）以及 Agent 保险箱（`agent vault list|get|create|replace|delete|my-auth`）的完整命令、安全边界与示例，见 [Make Agent 管理指南](agent-management.md)。
 
 ## 按需草稿与固定默认值的能力验证
 

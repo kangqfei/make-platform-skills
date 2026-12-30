@@ -1,8 +1,8 @@
 ---
 name: makecli
-description: "Use when the user asks to manage Make platform resources with makecli — manage automation rules and runs (自动化、定时任务、失败恢复), event subscriptions and Webhooks (事件与回调、投递记录), clone or sync Make App code, resolve a rejected push, create/deploy apps, promote beta to production, check build/deploy progress or app URLs, read build/deployment logs, entities, relations, records, query server-side statistics (统计、汇总、分组统计), inspect resources, switch backend context, log in to Make, or run makecli CLI commands. Also triggered by requests like \"拉取已有应用\", \"同步队友代码\", \"部署\", \"发布到 production\", \"promote\", \"部署进度\", \"构建状态\", \"构建日志\", \"部署日志\", \"apply\", \"查看应用\", \"创建记录\", \"登录 Make\", \"切换环境\", or \"/makecli\". Does not own DSL schema design (use makedsl), frontend UI (makeui), auth (make-app-auth), Service/API code (make-app-service), runtime packaging (make-app-runtime), OCR integration (make-integration), or canvas-table behavior."
+description: "Use when the user asks to manage Make platform resources with makecli — automation rules and runs (自动化、定时任务、失败恢复), event subscriptions and Webhooks (事件与回调、投递记录), clone/sync Make App code, rejected pushes, deploy/promote apps, build/deploy progress/logs, Agents, Agent Skills, Feishu group chat channels, Agent Vault credentials (127.0.0.1 secure input), entities, relations, records, server-side statistics (统计、汇总、分组统计), inspect resources, contexts, login, or makecli CLI commands. Also triggered by \"拉取已有应用\", \"同步队友代码\", \"部署\", \"发布到 production\", \"promote\", \"配置 Agent\", \"飞书群聊\", \"保险箱\", \"部署进度\", \"构建状态\", \"构建日志\", \"部署日志\", \"apply\", \"查看应用\", \"创建记录\", \"登录 Make\", \"切换环境\", or \"/makecli\". Does not own DSL schema (makedsl), UI (makeui), auth (make-app-auth), Service API (make-app-service), runtime (make-app-runtime), OCR (make-integration), or canvas-table."
 metadata:
-  version: 0.7.16
+  version: 0.7.17
 ---
 
 # makecli — Make Platform CLI
@@ -10,7 +10,7 @@ metadata:
 涉及字段固定默认值时，按 [字段合同](../makedsl/references/FieldDesign.md#字段默认值--default-value) 生成 DSL，先按 [Schema 变更验证](references/schema-change-verification.md) 核实目标实际应用键及工具待发送载荷保留默认值，再展示差异、确认和应用；应用后读回字段顶层 `defaultValue`，并在获授权的测试范围验证缺 key 创建。仅在用户需要业务草稿时组合 [Service 草稿合同](../make-app-service/references/business-record-drafts.md)，正式统计沿用该项目资格；无草稿需求不添加状态字段。使用前检查已安装 CLI 的 `--help`，不编造 `--is-draft` 等未公开选项，缺少支持时走已确认 API 或说明限制。
 
 makecli is the CLI for the Make agentic development platform.
-It manages Apps, Entities, Relations, Records, code deployment, and build/deployment logs.
+It manages Apps, Entities, Relations, Records, Agents, Agent Vault credentials, Feishu channels, code deployment, and build/deployment logs.
 
 ## Installation
 
@@ -83,6 +83,9 @@ User request arrives
     +- Deploy to Beta / publish to Prod / check progress or logs?
     |   --> App code delivery guide below
     |
+    +- Manage Agents, Skills, Feishu group chat, or Agent Vault credentials?
+    |   --> Make Agent management below (references/agent-management.md)
+    |
     +- App overview + environment URLs? --> app info <appKey>
     |
     +- Counts / sums / averages / grouped statistics? --> record aggregate
@@ -133,6 +136,10 @@ Key rules:
 
 首次取得已有 App、同步队友代码、处理 Git 登录弹窗或推送被拒、部署到 Beta、核验结果及发布到 Prod，统一按 [Make App 代码同步与部署指南](references/app-code-delivery.md) 执行。
 
+## Make Agent management
+
+管理 Make Agent（创建、模型选择、提示词更新、体检、YAML `diff`/`apply`）、应用 Skill 包、插件绑定、WebChat/飞书群聊接入（扫码一键创建、审批同步、群消息策略、可见范围与安全凭据更新）及 Agent 保险箱凭据（元数据管理与本机 `127.0.0.1` 一次性安全输入页），请先阅读 [Make Agent 管理指南](references/agent-management.md)。严禁将明文密钥、Token 或 Cookie 写入命令行参数、YAML 或对话；支持 `--dry-run` 的写操作优先预检，遇 HTTP 409 版本冲突立即停止并重新读取。
+
 ## Workflow: Imperative Operations
 
 **When:** Single deletions, data CRUD, or operations not covered by apply.
@@ -158,7 +165,7 @@ makecli record update <id> [id...] --app <app> --entity <entity> --json data.jso
 makecli record delete <id> [id...] --app <app> --entity <entity>
 ```
 
-All create commands accept `--dry-run` — server validates without persisting.
+The resource create commands above (`app create`, `entity create`, `relation create`, `record create`) accept `--dry-run` — server validates without persisting. Note: `agent create`, `agent vault create|replace|delete`, `agent vault my-auth revoke`, `agent channel feishu register|sync|credential`, `agent delete`, and `agent skill delete` do not support `--dry-run`; see [Make Agent 管理指南](references/agent-management.md) for per-command dry-run and version-guard support.
 
 `app delete` waits for the final deletion result (default `--timeout 30m`). With `--appRole all`, it waits for Beta to succeed before deleting Prod. If waiting times out, the remote task may still be running; retry in the same context/profile. A retry joins a running deletion, and `all` skips Beta if its deletion already succeeded. See [app delete reference](references/cli-reference.md#app-delete) for failure and retry behavior.
 
